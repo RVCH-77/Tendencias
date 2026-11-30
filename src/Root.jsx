@@ -36,7 +36,9 @@ export default function Root() {
     currentUser()
       .then(setUser)
       .catch((e) => setError(e.message))
-    authConfig().then((c) => setRecovery(c.recovery))
+    authConfig()
+      .then((c) => setRecovery(c.recovery))
+      .catch(() => {})
   }, [])
 
   // Si alguna consulta responde 401, la sesión ya no vale: de vuelta al login.
