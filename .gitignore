@@ -1,0 +1,16 @@
+# Dependencias y compilación
+node_modules/
+dist/
+
+# Variables de entorno locales y secretos
+.env
+.env.local
+.env.*.local
+
+# Scripts y archivos temporales de depuración
+scratch/
+*.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

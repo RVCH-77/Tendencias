@@ -1,0 +1,35 @@
+{
+  "name": "tendencias",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:movil": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"src/lib/*.test.js\" \"server/tests/*.test.js\"",
+    "api": "node server/apiServer.js",
+    "db:init": "node server/db/migrate.js",
+    "user": "node server/cli/users.js",
+    "role": "node server/cli/roles.js"
+  },
+  "dependencies": {
+    "mssql": "^12.7.10",
+    "mysql2": "^3.24.6",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "recharts": "^3.10.1",
+    "simple-icons": "^16.31.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.1.1",
+    "vite": "^8.3.0"
+  },
+  "optionalDependencies": {
+    "msnodesqlv8": "^5.6.0"
+  },
+  "overrides": {
+    "@azure/msal-node": "^7.1.2"
+  }
+}
