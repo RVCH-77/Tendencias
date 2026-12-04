@@ -220,3 +220,26 @@ test('perfil estimado: categoría y estados cambian el perfil', () => {
   // Pesos en cero = todo el país.
   assert.equal(estimateProfile({ weights: { 'MX-CHP': 0 } }).geo, 'pais')
 })
+
+// ---------------------------------------------------------------- Fase 5: submapa municipal
+import { readFileSync } from 'node:fs'
+import { citiesByMunicipality } from './munGeo.js'
+
+test('submapa municipal: 32 archivos generados y las ciudades caen en su municipio', () => {
+  for (const s of STATES) {
+    const data = JSON.parse(readFileSync(`public/geo/mx-mun/${s.code}.json`, 'utf8'))
+    assert.equal(data.code, s.code)
+    assert.ok(data.viewBox)
+    assert.ok(data.municipios.length >= 5, `${s.code} debe tener municipios`)
+  }
+  const jal = JSON.parse(readFileSync('public/geo/mx-mun/MX-JAL.json', 'utf8'))
+  const map = citiesByMunicipality(jal.municipios, [
+    { name: 'Guadalajara', lat: 20.6597, lng: -103.3496, values: [100] },
+    { name: 'Zapopan', lat: 20.7214, lng: -103.3918, values: [82] },
+    { name: 'Juanacatlán', lat: 20.6, lng: -103.3, approx: true, values: [64] },
+  ])
+  const names = [...map.keys()].map((id) => jal.municipios.find((m) => m.id === id)?.name)
+  assert.ok(names.includes('Guadalajara'), `esperaba Guadalajara en ${names.join(', ')}`)
+  assert.ok(names.includes('Zapopan'), `esperaba Zapopan en ${names.join(', ')}`)
+  assert.ok(names.includes('Juanacatlán'), `esperaba Juanacatlán por nombre en ${names.join(', ')}`)
+})

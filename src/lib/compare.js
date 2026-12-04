@@ -9,13 +9,14 @@ export { COMPARE_PERIODS, DEFAULT_COMPARE_PERIOD, comparePeriod, MAX_TERMS, TERM
 
 // → { terms, period, step, geo, timeline: [{ at, values, partial? }], averages, states, statesMode,
 //     hasData, sparse, updatedAt, stale? }   stale: Google no respondió y es el último resultado guardado
-export async function fetchComparison({ terms, period, geo = 'MX', cat = 0, bg = false }, signal) {
+export async function fetchComparison({ terms, period, geo = 'MX', cat = 0, bg = false, dfs = false }, signal) {
   const params = new URLSearchParams([
     ...terms.map((t) => ['t', t]),
     ['period', period],
     ['geo', geo],
     ...(cat ? [['cat', String(cat)]] : []),
     ...(bg ? [['bg', '1']] : []),
+    ...(dfs ? [['dfs', '1']] : []),
   ])
   const res = await fetch(api(`/api/compare?${params}`), { signal, credentials: 'same-origin' })
   if (res.status === 401) window.dispatchEvent(new Event(SESSION_EXPIRED))

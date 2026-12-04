@@ -45,13 +45,21 @@ export async function compare(req, res) {
   const subject = terms.map((t) => t.toLowerCase()).sort().join(' vs ')
 
   const isBg = p.get('bg') === '1' && terms.length === 1
+  const forceDfs = p.get('dfs') === '1'
 
   await enqueueForUser(req.user.id, async () => {
     // Si el navegador canceló la petición mientras esperaba su turno, no se consulta ni cuenta.
     if (req.destroyed || res.writableEnded) return
-    if (!isBg) await usageService.ensureAllowed(req.user, 'comparacion', subject)
-    const result = await compareService.compare({ terms, period: p.get('period'), geo: p.get('geo'), cat: p.get('cat') })
-    if (!isBg) await usageService.register(req.user, 'comparacion', subject)
+    if (!isBg || forceDfs) await usageService.ensureAllowed(req.user, 'comparacion', subject)
+    const result = await compareService.compare({
+      terms,
+      period: p.get('period'),
+      geo: p.get('geo'),
+      cat: p.get('cat'),
+      allowPaidFallback: !isBg || forceDfs,
+      forceDfs,
+    })
+    if (!isBg || forceDfs) await usageService.register(req.user, 'comparacion', subject)
     if (!res.writableEnded) sendJson(res, 200, result)
   })
 }

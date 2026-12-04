@@ -18,7 +18,9 @@
 import { COMPARE_PERIODS, comparePeriod, MAX_TERMS, TERM_MAX } from '../../src/lib/comparePeriods.js'
 import { isGtCategory } from '../../src/lib/categories.js'
 import { STATE_BY_CODE } from '../../src/lib/states.js'
+import { config } from '../config/index.js'
 import { AppError, badRequest } from '../utils/errors.js'
+import * as dataforseoService from './dataforseoService.js'
 
 const BASE = 'https://trends.google.com/trends'
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36'
@@ -200,6 +202,7 @@ export function shapeResult({ terms, period, geo, timelineData, geoMapData, city
         name: String(c.geoName ?? '').slice(0, 100),
         lat: c.coordinates.lat,
         lng: c.coordinates.lng,
+        ...(c.approxCoords && { approx: true }),
         values: terms.map((_, i) => (c.hasData?.[i] === false ? null : Number(c.value?.[i] ?? 0))),
       }))
       .filter((c) => c.name && c.values.some((v) => v > 0))
@@ -225,17 +228,75 @@ export function shapeResult({ terms, period, geo, timelineData, geoMapData, city
   }
 }
 
-async function fetchCompare(terms, period, geo, cat = 0) {
-  const req = { comparisonItem: terms.map((keyword) => ({ keyword, geo, time: period.time })), category: cat, property: '' }
-  const { widgets = [] } = await serial(() => google('explore', { req: JSON.stringify(req) }))
-  const ts = widgets.find((w) => w.id === 'TIMESERIES')
-  if (!ts) throw new AppError(502, 'Google Trends no devolvió la serie de tiempo')
-  const timeline = await serial(() => google('widgetdata/multiline', { req: JSON.stringify(ts.request), token: ts.token }))
+async function fetchCompare(terms, period, geo, cat = 0, { allowPaidFallback = false, forceDfs = false } = {}) {
+  const byCityHint = Boolean(geo && geo.includes('-'))
+  const isMexicoGeo = geo === 'MX' || geo.startsWith('MX-')
+  const preferDfs = forceDfs || (isMexicoGeo && config.dataforseo.trendsPrimaryMx)
+
+  if (preferDfs && dataforseoService.isConfigured()) {
+    try {
+      const dfs = await dataforseoService.exploreGoogleTrends({ terms, periodValue: period.value, geo, cat })
+      if (dfs?.timelineData?.length) {
+        return {
+          ...shapeResult({
+            terms,
+            period,
+            geo,
+            timelineData: dfs.timelineData,
+            geoMapData: byCityHint ? null : dfs.geoMapData,
+            cityMapData: byCityHint ? dfs.cityMapData : null,
+          }),
+          ...(dfs.relatedQueries && { relatedQueries: dfs.relatedQueries }),
+          cat,
+          source: 'dataforseo',
+        }
+      }
+    } catch (dfsErr) {
+      if (forceDfs) throw dfsErr
+      console.warn('[comparar] DataForSEO falló, intentando Google directo:', dfsErr.message)
+    }
+  }
+
+  let widgets = []
+  let timeline = null
+  try {
+    const req = { comparisonItem: terms.map((keyword) => ({ keyword, geo, time: period.time })), category: cat, property: '' }
+    const exp = await serial(() => google('explore', { req: JSON.stringify(req) }))
+    widgets = exp.widgets ?? []
+    const ts = widgets.find((w) => w.id === 'TIMESERIES')
+    if (!ts) throw new AppError(502, 'Google Trends no devolvió la serie de tiempo')
+    timeline = await serial(() => google('widgetdata/multiline', { req: JSON.stringify(ts.request), token: ts.token }))
+  } catch (googleErr) {
+    if (allowPaidFallback && dataforseoService.isConfigured()) {
+      try {
+        const dfs = await dataforseoService.exploreGoogleTrends({ terms, periodValue: period.value, geo, cat })
+        if (dfs?.timelineData?.length) {
+          return {
+            ...shapeResult({
+              terms,
+              period,
+              geo,
+              timelineData: dfs.timelineData,
+              geoMapData: byCityHint ? null : dfs.geoMapData,
+              cityMapData: byCityHint ? dfs.cityMapData : null,
+            }),
+            ...(dfs.relatedQueries && { relatedQueries: dfs.relatedQueries }),
+            cat,
+            source: 'dataforseo',
+          }
+        }
+      } catch {
+        // Si DataForSEO tampoco pudo responder (p. ej. falta verificación), conservamos el aviso original.
+      }
+    }
+    throw googleErr
+  }
+
   // Mapa: en todo México Google lo da por estado; dentro de un estado, por ciudad (resolution CITY,
   // así viene en el widget). Google ya no acepta cambiar la resolución con el mismo token (responde
   // 429), así que las ciudades de todo el país no se pueden pedir: se eligen por estado.
   const map = widgets.find((w) => w.id === 'GEO_MAP')
-  const byCity = map?.request?.resolution === 'CITY' || Boolean(geo && geo.includes('-'))
+  const byCity = map?.request?.resolution === 'CITY' || byCityHint
   let geoData = null
   if (map) {
     try {
@@ -267,7 +328,7 @@ const pending = new Map() // llave → promesa (dos personas pidiendo lo mismo a
 
 // → { terms, period, step, geo, timeline: [{ at, values, partial? }], averages, states, statesMode,
 //     hasData, sparse, updatedAt, stale? }
-export async function compare({ terms: rawTerms, period: rawPeriod, geo: rawGeo, cat: rawCat }, now = Date.now()) {
+export async function compare({ terms: rawTerms, period: rawPeriod, geo: rawGeo, cat: rawCat, allowPaidFallback = false, forceDfs = false }, now = Date.now()) {
   const terms = cleanTerms(rawTerms)
   const period = cleanPeriod(rawPeriod)
   const geo = cleanGeo(rawGeo)
@@ -275,25 +336,27 @@ export async function compare({ terms: rawTerms, period: rawPeriod, geo: rawGeo,
   const key = JSON.stringify([terms.map((t) => t.toLowerCase()), period.value, geo, cat])
 
   const hit = cache.get(key)
-  if (hit && now - hit.time < CACHE_TTL) return { ...hit.result, terms, updatedAt: hit.time }
+  if (!forceDfs && hit && now - hit.time < CACHE_TTL) return { ...hit.result, terms, updatedAt: hit.time }
+  if (forceDfs && hit && hit.result.cities?.length && now - hit.time < CACHE_TTL) return { ...hit.result, terms, updatedAt: hit.time }
   if (hit && now - hit.time >= STALE_MAX) cache.delete(key)
-  if (!pending.has(key)) {
+  const pendingKey = forceDfs ? `${key}:dfs` : key
+  if (!pending.has(pendingKey)) {
     // Muchas en espera: la cola de Google tardaría minutos y Google acabaría bloqueando al servidor.
     if (pending.size >= MAX_PENDING) throw limited(60, 'Hay muchas comparaciones en curso. Intenta de nuevo en un minuto.')
     pending.set(
-      key,
-      fetchCompare(terms, period, geo, cat)
+      pendingKey,
+      fetchCompare(terms, period, geo, cat, { allowPaidFallback, forceDfs })
         .then((result) => {
           if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value)
           cache.set(key, { time: Date.now(), result })
           return result
         })
-        .finally(() => pending.delete(key)),
+        .finally(() => pending.delete(pendingKey)),
     )
   }
   let result
   try {
-    result = await pending.get(key)
+    result = await pending.get(pendingKey)
   } catch (e) {
     // Google no responde: el último resultado de la semana, marcado como viejo.
     const old = cache.get(key)

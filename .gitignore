@@ -9,6 +9,7 @@ dist/
 
 # Scripts y archivos temporales de depuración
 scratch/
+server/data/
 *.log
 
 # Sistema operativo

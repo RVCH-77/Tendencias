@@ -273,6 +273,8 @@ test('comparar términos: la respuesta de Google se acomoda para la página', ()
 
 test('comparar términos: si Google pide captcha, deja de preguntar y entrega lo guardado', async () => {
   const realFetch = globalThis.fetch
+  const prevPrimary = config.dataforseo.trendsPrimaryMx
+  config.dataforseo.trendsPrimaryMx = false
   let captcha = false
   let calls = 0
   const json = (body) => new Response(`)]}',\n${JSON.stringify(body)}`, { status: 200 })
@@ -302,6 +304,7 @@ test('comparar términos: si Google pide captcha, deja de preguntar y entrega lo
     assert.equal(calls, before, 'durante el bloqueo ya no se le pregunta a Google')
   } finally {
     globalThis.fetch = realFetch
+    config.dataforseo.trendsPrimaryMx = prevPrimary
   }
 })
 
@@ -392,4 +395,46 @@ test('comparar: por ciudad (dentro de un estado)', () => {
   assert.equal(r.citiesMode, 'reparto')
   assert.deepEqual(r.cities, [{ name: 'Guadalajara', lat: 20.66, lng: -103.35, values: [70, 30] }])
   assert.equal(shapeResult({ terms: ['x'], period: { value: '90d', step: 'dia' }, geo: 'MX', timelineData: [] }).cities, null)
+})
+
+// ---------------------------------------------------------------- Fase 3: DataForSEO municipal
+test('dataforseo: catálogo municipal cubre los 32 estados y sanea palabras clave para Google Ads', async () => {
+  const { STATES } = await import('../../src/lib/states.js')
+  const { BUILTIN_MUNICIPALITIES, findCityCoords, matchStateCode, mergeMunicipalities, STATE_DFS_NAME } = await import('../../src/lib/mxLocations.js')
+  const { cleanAdsKeyword } = await import('../services/dataforseoService.js')
+
+  for (const st of STATES) {
+    assert.ok(STATE_DFS_NAME[st.code], `falta STATE_DFS_NAME para ${st.code}`)
+    assert.equal(matchStateCode(st.name), st.code, `matchStateCode(${st.name})`)
+    assert.ok((BUILTIN_MUNICIPALITIES[st.code]?.length ?? 0) >= 5, `${st.code} tiene al menos 5 municipios base`)
+  }
+  assert.equal(matchStateCode('Mexico City'), 'MX-DIF')
+  assert.equal(matchStateCode('Distrito Federal'), 'MX-DIF')
+  assert.equal(matchStateCode('State of Mexico'), 'MX-MEX')
+  assert.ok(findCityCoords('Zapopan', 'MX-JAL'))
+  assert.ok(findCityCoords('Monterrey', 'MX-NLE'))
+
+  const merged = mergeMunicipalities('MX-JAL', [
+    { name: 'Zapopan', locationName: 'Zapopan,Jalisco,Mexico', locationCode: 1010079, stateCode: 'MX-JAL' },
+    { name: 'Tequila', locationName: 'Tequila,Jalisco,Mexico', locationCode: 1010099, stateCode: 'MX-JAL' },
+  ])
+  assert.equal(merged.find((m) => m.queryName === 'Zapopan')?.locationCode, 1010079)
+  assert.equal(merged.find((m) => m.name === 'Tequila')?.locationCode, 1010099)
+
+  assert.equal(cleanAdsKeyword('¿Cuánto cuesta el trámite?: "Licencia 2026"!'), 'cuánto cuesta el trámite licencia 2026')
+  assert.equal(cleanAdsKeyword('uno dos tres cuatro cinco seis siete ocho nueve diez once doce'), 'uno dos tres cuatro cinco seis siete ocho nueve diez')
+})
+
+test('dataforseo: endpoints exigen sesión activa', async () => {
+  for (const [method, path] of [
+    ['GET', '/api/dataforseo/status'],
+    ['GET', '/api/dataforseo/locations?state=MX-JAL'],
+    ['GET', '/api/dataforseo/state-trends?state=MX-CHH'],
+    ['POST', '/api/dataforseo/state-municipalities-volume'],
+    ['POST', '/api/dataforseo/volume'],
+    ['POST', '/api/dataforseo/discover'],
+  ]) {
+    assert.equal((await call(method, path)).status, 401, path)
+  }
+  assert.equal((await call('GET', '/api/dataforseo/volume')).status, 405)
 })

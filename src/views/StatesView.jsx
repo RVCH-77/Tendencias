@@ -1,21 +1,24 @@
-import { useMemo, useRef, useState } from 'react'
-import CitiesCard from '../components/CitiesCard.jsx'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import CategoryFilterPanel, { summarizeByCategory } from '../components/CategoryFilterPanel.jsx'
+import MunicipalMap from '../components/MunicipalMap.jsx'
 import CountrySelect from '../components/CountrySelect.jsx'
 import CountryTrendsPanel from '../components/CountryTrendsPanel.jsx'
 import ColumnChart from '../components/ColumnChart.jsx'
 import ExportButtons from '../components/ExportButtons.jsx'
 import Icon from '../components/Icon.jsx'
 import MexicoMap from '../components/MexicoMap.jsx'
+import MunicipalityExplorer from '../components/MunicipalityExplorer.jsx'
 import WorldMap, { COUNTRY_BY_CODE } from '../components/WorldMap.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import SaveQueryButton from '../components/SaveQueryButton.jsx'
 import { Card, Segmented, SelectField, Tip } from '../components/ui.jsx'
 import useAsync from '../hooks/useAsync.js'
 import { fetchComparison } from '../lib/compare.js'
+import { fetchStateMunicipalitiesVolume, fetchStateTrendsDfs } from '../lib/dataforseo.js'
 import { searchesLabel, titleCase } from '../lib/format.js'
 import { WORLD } from '../lib/regions.js'
 import { fetchTrendingResilient } from '../lib/sources/googleTrends.js'
-import { compareStates, compareTwo, fetchAllStates, searchTopics, topicKey, uniqueTopics } from '../lib/stateTrends.js'
+import { compareStates, compareTwo, searchTopics, topicKey, uniqueTopics } from '../lib/stateTrends.js'
 import { STATE_BY_CODE, STATES } from '../lib/states.js'
 import { timeAgo } from '../lib/time.js'
 import { STATE_PERIODS, fetchStatesHistory, fetchTopicHistory } from '../lib/trendHistory.js'
@@ -35,10 +38,8 @@ const NATIONAL = 16 // tendencia en la mitad de los estados o más = "igual que 
 const LIST = 30 // temas en el ranking nacional (Top 30)
 const STATE_OPTIONS = STATES.map((s) => ({ value: s.code, label: s.name }))
 const HELP =
-  'Vienen de Google Trends ("Tendencias ahora"): las búsquedas que más crecieron en cada estado en las últimas horas. ' +
-  'Las cifras son aproximadas y se actualizan cada 10 minutos. Un tema "local" es tendencia en un solo estado: ' +
-  'buena pista para contenido o campañas dirigidas. Con Hoy, Semana o Mes se usa el historial que el servidor guarda cada hora: ' +
-  'los temas se ordenan por cuántas horas fueron tendencia.'
+  'En modo Ahora se consulta DataForSEO (volumen real y Google Trends Explore vía API, con caché de 6 a 24 horas en el servidor para cuidar tu saldo) ' +
+  'y así evitar bloqueos de Google Trends. Con Hoy, Semana o Mes se usa el historial que el servidor guarda cada hora.'
 
 function load(key, fallback) {
   try {
@@ -164,6 +165,7 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
 
   // Dos modos principales: 'mexico' (por omisión) y 'mundo' (con filtro por país o todos los países '').
   const scope = activeIso === 'MX' ? 'mexico' : 'mundo'
+  const isMexicoMode = scope === 'mexico'
   const setScope = (next) => {
     if (next === 'mexico') updateCountry('MX')
     else updateCountry('') // '' = Todos los países
@@ -181,8 +183,9 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
   const [topicSel, setTopicSel] = useState(null) // clave del tema pintado en el mapa
   const [query, setQuery] = useState('')
   const [catFilter, setCatFilter] = useState('') // categoría ('' = todas)
+  const [stateCats, setStateCats] = useState([]) // filtro multi-categoría dentro del estado explorado ([] = todas)
   const overrides = useCategoryOverrides()
-  const catOf = (title) => topicCategory(title, '', overrides).category
+  const catOf = (title, context = '') => topicCategory(title, context, overrides).category
   const stateRef = useRef(null)
   const mapRef = useRef(null)
 
@@ -197,12 +200,36 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
   }
   const other = otherChoice !== code ? otherChoice : code === 'MX-NLE' ? 'MX-DIF' : 'MX-NLE'
 
-  const all = useAsync((signal) => (live ? fetchAllStates(signal) : fetchStatesHistory(period, signal)), [period])
-  const byState = all.data?.byState ?? {}
-  const topics = useMemo(() => compareStates(byState), [all.data]) // eslint-disable-line react-hooks/exhaustive-deps
+  const all = useAsync(
+    (signal) => (live ? fetchStateTrendsDfs('MX', signal) : fetchStatesHistory(period, signal)),
+    [period, live],
+    { enabled: isMexicoMode || !live },
+  )
+  const stateDfs = useAsync(
+    (signal) => fetchStateTrendsDfs(code, signal),
+    [code],
+    { enabled: live && isMexicoMode },
+  )
+  const otherDfs = useAsync(
+    (signal) => fetchStateTrendsDfs(other, signal),
+    [other],
+    { enabled: live && isMexicoMode },
+  )
+
+  const byState = live ? {} : (all.data?.byState ?? {})
+  const topics = useMemo(() => {
+    if (!live) return compareStates(byState)
+    return (all.data?.items ?? []).map((it) => ({
+      key: topicKey(it.title),
+      title: it.title,
+      states: [],
+      traffic: it.searchVolume ?? it.traffic ?? 0,
+    }))
+  }, [all.data, live]) // eslint-disable-line react-hooks/exhaustive-deps
   const topicOf = useMemo(() => new Map(topics.map((t) => [t.key, t])), [topics])
   const loading = all.loading && !all.data
-  const failed = STATES.filter((s) => byState[s.code]?.error)
+  const stateLoading = live ? stateDfs.loading && !stateDfs.data : loading
+  const failed = live ? [] : STATES.filter((s) => byState[s.code]?.error)
 
   // ---- Indicadores
   const localTopics = topics.filter((t) => t.states.length === 1)
@@ -212,18 +239,47 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
 
   // ---- Ranking nacional + mapa
   const [showAllTopics, setShowAllTopics] = useState(false)
+  const [customMapTopic, setCustomMapTopic] = useState('')
   const inCategory = catFilter ? topics.filter((t) => catOf(t.title) === catFilter) : topics
   const baseRanking = query.trim() ? searchTopics(inCategory, query) : inCategory
   const ranking = showAllTopics ? baseRanking : baseRanking.slice(0, LIST)
-  const painted = topicOf.get(topicSel) ?? topics[0] // por omisión, el tema #1 del país
+  const painted = customMapTopic
+    ? { key: topicKey(customMapTopic), title: customMapTopic, states: [], traffic: 0 }
+    : (topicOf.get(topicSel) ?? topics[0]) // por omisión, el tema #1 del país
+
+  const mxTopicGeo = useAsync(
+    (signal) =>
+      painted?.title
+        ? fetchComparison({ terms: [painted.title], period: '90d', geo: 'MX', dfs: true }, signal)
+        : Promise.resolve(null),
+    [painted?.title, live, isMexicoMode],
+    { enabled: live && isMexicoMode && Boolean(painted?.title) },
+  )
+
   const levels = {}
-  for (const s of painted?.states ?? []) levels[s.code] = s.rank <= 3 ? 2 : 1
-  const strong = (painted?.states ?? []).filter((s) => s.rank <= 3).map((s) => s.code)
-  const soft = (painted?.states ?? []).filter((s) => s.rank > 3).map((s) => s.code)
+  let strong = []
+  let soft = []
+  if (live) {
+    for (const s of mxTopicGeo.data?.states ?? []) {
+      const val = s.values?.[0] ?? 0
+      if (val >= 65) {
+        levels[s.code] = 2
+        strong.push(s.code)
+      } else if (val > 0) {
+        levels[s.code] = 1
+        soft.push(s.code)
+      }
+    }
+  } else {
+    for (const s of painted?.states ?? []) levels[s.code] = s.rank <= 3 ? 2 : 1
+    strong = (painted?.states ?? []).filter((s) => s.rank <= 3).map((s) => s.code)
+    soft = (painted?.states ?? []).filter((s) => s.rank > 3).map((s) => s.code)
+  }
 
   // Al elegir un tema, si el mapa no está a la vista (arriba o abajo), se lleva al usuario a él:
   // el efecto de su clic siempre se ve.
   const pickTopic = (key) => {
+    setCustomMapTopic('')
     setTopicSel(key)
     const map = mapRef.current
     if (!map) return
@@ -232,6 +288,12 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
   }
   const describe = (c) => {
     const s = STATE_BY_CODE[c]
+    if (live) {
+      const row = mxTopicGeo.data?.states?.find((x) => x.code === c)
+      const val = row?.values?.[0] ?? 0
+      const about = val > 0 ? `interés ${val} de 100 para «${titleCase(painted?.title ?? '')}»` : `sin datos suficientes para «${titleCase(painted?.title ?? '')}»`
+      return `${s.name}: ${about}`
+    }
     const hit = painted?.states.find((x) => x.code === c)
     const first = uniqueTopics(byState[c]?.items)[0]
     const about = hit ? `"${titleCase(painted.title)}" es su búsqueda #${hit.rank}` : `"${titleCase(painted?.title ?? '')}" no es tendencia`
@@ -240,17 +302,24 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
 
   // ---- Estado explorado
   const state = STATE_BY_CODE[code]
-  const current = byState[code]
+  const current = live ? stateDfs.data : byState[code]
   const items = uniqueTopics(current?.items)
+  const stateCatSummary = useMemo(
+    () => summarizeByCategory(items, (it) => catOf(it.title, it.news?.[0]?.title ?? ''), (it) => Math.max(1, it.traffic ?? 1)),
+    [items, overrides], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const shownStateItems = stateCats.length
+    ? items.filter((it) => stateCats.includes(catOf(it.title, it.news?.[0]?.title ?? '')))
+    : items
+  const toggleStateCat = (id) => setStateCats((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
   const reachOf = (it) => topicOf.get(topicKey(it.title))
   const exclusive = items.filter((it) => reachOf(it)?.states.length === 1)
   const national = items.filter((it) => reachOf(it)?.states.length >= NATIONAL)
   const top = items[0]
-  const two = compareTwo(current?.items, byState[other]?.items)
+  const two = compareTwo(current?.items, live ? otherDfs.data?.items : byState[other]?.items)
   const otherName = STATE_BY_CODE[other].name
   const maxStates = topics[0]?.states.length || 1
 
-  const isMexicoMode = scope === 'mexico'
   const country = !isMexicoMode && activeIso ? activeIso : null // '' = todos los países, 'ES'/'US'/… = país filtrado
   const showWorld = !isMexicoMode && !country
   const showStates = isMexicoMode
@@ -308,37 +377,76 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
 
   // Desglose a nivel de ciudad / municipio dentro del estado
   const [cityTerm, setCityTerm] = useState('')
+  const [munVolKey, setMunVolKey] = useState('')
   const currentCityTopic = cityTerm || top?.title || items[0]?.title || ''
+  const munVolActive = munVolKey === `${code}|${currentCityTopic}`
+  const [pickedMun, setPickedMun] = useState(null) // municipio tocado en el submapa
+  const explorerRef = useRef(null)
+  useEffect(() => {
+    setMunVolKey('')
+  }, [code, currentCityTopic])
+  useEffect(() => {
+    setPickedMun(null)
+  }, [code])
   const cityComparison = useAsync(
-    (signal) => (currentCityTopic ? fetchComparison({ terms: [currentCityTopic], period: '90d', geo: code, bg: true }, signal) : Promise.resolve(null)),
+    (signal) =>
+      currentCityTopic
+        ? fetchComparison({ terms: [currentCityTopic], period: '90d', geo: code, dfs: true }, signal)
+        : Promise.resolve(null),
     [currentCityTopic, code],
-    { enabled: Boolean(currentCityTopic) }
+    { enabled: Boolean(currentCityTopic) && isMexicoMode }
   )
+  const munVolume = useAsync(
+    (signal) => fetchStateMunicipalitiesVolume({ keyword: currentCityTopic, stateCode: code, limit: 15 }, signal),
+    [munVolKey],
+    { enabled: munVolActive && Boolean(currentCityTopic) && isMexicoMode }
+  )
+  const isDfsMunVol = Boolean(munVolActive && munVolume.data?.cities?.length)
+  const activeCities = isDfsMunVol ? munVolume.data.cities : (cityComparison.data?.cities ?? [])
 
   // Excel (alcance 2.9): ranking nacional, cada estado y los temas locales.
   const periodLabel = STATE_PERIODS.find((p) => p.value === period).label
   const excel = () => ({
     filename: `estados-${fileSlug(periodLabel)}-${new Date().toLocaleDateString('en-CA')}.xlsx`,
-    sheets: [
-      {
-        name: 'En más estados',
-        header: ['#', 'Tema', 'Categoría', 'Estados', 'Tráfico aprox. (suma)', 'Estados donde es tendencia'],
-        rows: topics.map((t, i) => [i + 1, titleCase(t.title), categoryLabel(catOf(t.title)), t.states.length, t.traffic, t.states.map((x) => `${STATE_BY_CODE[x.code]?.name} (#${x.rank})`).join(', ')]),
-      },
-      {
-        name: 'Por estado',
-        header: ['Estado', 'Lugar', 'Tema', live ? 'Tráfico aprox.' : 'Tráfico máx. aprox.', ...(live ? [] : ['Horas en tendencia']), 'Estados donde es tendencia'],
-        rows: STATES.flatMap((st) =>
-          uniqueTopics(byState[st.code]?.items).map((it, i) => [st.name, i + 1, titleCase(it.title), it.traffic ?? null, ...(live ? [] : [it.hours ?? null]), topicOf.get(topicKey(it.title))?.states.length ?? 1]),
-        ),
-      },
-      {
-        name: 'Temas locales',
-        header: ['Estado', 'Tema', 'Tráfico aprox.'],
-        rows: localTopics.map((t) => [STATE_BY_CODE[t.states[0].code]?.name, titleCase(t.title), t.traffic]),
-      },
-      { name: 'Acerca de', header: ['Dato', 'Valor'], rows: [['Fuente', 'Google "Tendencias ahora" por estado'], ['Periodo', periodLabel], ['Generado', new Date().toLocaleString('es-MX')]] },
-    ],
+    sheets: live
+      ? [
+          {
+            name: 'Nacional (DataForSEO)',
+            header: ['#', 'Tema', 'Categoría', 'Volumen mensual aprox.'],
+            rows: topics.map((t, i) => [i + 1, titleCase(t.title), categoryLabel(catOf(t.title)), t.traffic]),
+          },
+          {
+            name: state.name,
+            header: ['#', 'Tema', 'Categoría', 'Volumen mensual aprox.'],
+            rows: items.map((it, i) => [i + 1, titleCase(it.title), categoryLabel(catOf(it.title)), it.traffic ?? null]),
+          },
+          {
+            name: 'Mapa 32 estados',
+            header: ['Estado', 'Tema', 'Interés (0-100)'],
+            rows: (mxTopicGeo.data?.states ?? []).map((s) => [s.name, titleCase(painted?.title ?? ''), s.values?.[0] ?? 0]),
+          },
+          { name: 'Acerca de', header: ['Dato', 'Valor'], rows: [['Fuente', 'DataForSEO (Google Ads + Google Trends Explore)'], ['Periodo', periodLabel], ['Generado', new Date().toLocaleString('es-MX')]] },
+        ]
+      : [
+          {
+            name: 'En más estados',
+            header: ['#', 'Tema', 'Categoría', 'Estados', 'Tráfico aprox. (suma)', 'Estados donde es tendencia'],
+            rows: topics.map((t, i) => [i + 1, titleCase(t.title), categoryLabel(catOf(t.title)), t.states.length, t.traffic, t.states.map((x) => `${STATE_BY_CODE[x.code]?.name} (#${x.rank})`).join(', ')]),
+          },
+          {
+            name: 'Por estado',
+            header: ['Estado', 'Lugar', 'Tema', 'Tráfico máx. aprox.', 'Horas en tendencia', 'Estados donde es tendencia'],
+            rows: STATES.flatMap((st) =>
+              uniqueTopics(byState[st.code]?.items).map((it, i) => [st.name, i + 1, titleCase(it.title), it.traffic ?? null, it.hours ?? null, topicOf.get(topicKey(it.title))?.states.length ?? 1]),
+            ),
+          },
+          {
+            name: 'Temas locales',
+            header: ['Estado', 'Tema', 'Tráfico aprox.'],
+            rows: localTopics.map((t) => [STATE_BY_CODE[t.states[0].code]?.name, titleCase(t.title), t.traffic]),
+          },
+          { name: 'Acerca de', header: ['Dato', 'Valor'], rows: [['Fuente', 'Google "Tendencias ahora" por estado'], ['Periodo', periodLabel], ['Generado', new Date().toLocaleString('es-MX')]] },
+        ],
   })
 
   return (
@@ -521,7 +629,21 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
             </div>
           ) : (
             <p className="data-status" style={{ marginTop: '1rem' }}>
-              <Icon name="clock" size={14} /> {live ? <>Actualizado {timeAgo(all.data?.updated ?? new Date())} · Google Trends, últimas horas</> : <HistoryStatus data={all.data} />}
+              <Icon name="clock" size={14} />{' '}
+              {live ? (
+                <>Actualizado {timeAgo(all.data?.updatedAt ?? new Date())} · DataForSEO (caché 24 h)</>
+              ) : (
+                <HistoryStatus data={all.data} />
+              )}
+              {all.error && (
+                <>
+                  {' · '}
+                  <span className="warn">{all.error.message}</span>{' '}
+                  <button type="button" className="btn-link" onClick={all.reload}>
+                    Reintentar
+                  </button>
+                </>
+              )}
               {failed.length > 0 && (
                 <>
                   {' · '}
@@ -540,17 +662,43 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
               loading={loading}
               label="Tema #1 del país"
               value={topics[0] && titleCase(topics[0].title)}
-              sub={topics[0] && `Tendencia en ${topics[0].states.length} de ${TOTAL} estados`}
+              sub={
+                topics[0] &&
+                (live
+                  ? `${searchesLabel(topics[0].traffic)} búsquedas/mes en México`
+                  : `Tendencia en ${topics[0].states.length} de ${TOTAL} estados`)
+              }
               onClick={topics[0] && (() => pickTopic(topics[0].key))}
             />
-            <Kpi loading={loading} label="Temas distintos" value={topics.length} sub={`entre los ${TOTAL} estados`} />
-            <Kpi loading={loading} label="Temas locales" value={localTopics.length} sub="se buscan en un solo estado" />
             <Kpi
               loading={loading}
-              label="Estado con más temas propios"
-              value={mostLocal ? STATE_BY_CODE[mostLocal].name : '—'}
-              sub={mostLocal ? `${mostLocalCount} ${mostLocalCount === 1 ? 'tema que solo se busca' : 'temas que solo se buscan'} ahí` : 'Ninguno por ahora'}
-              onClick={mostLocal && (() => setCode(mostLocal, { scroll: true }))}
+              label={live ? 'Temas en DataForSEO' : 'Temas distintos'}
+              value={topics.length}
+              sub={live ? 'consultados en México' : `entre los ${TOTAL} estados`}
+            />
+            {live ? (
+              <Kpi
+                loading={stateLoading}
+                label={`Lo #1 en ${state.name}`}
+                value={top ? titleCase(top.title) : '—'}
+                sub={top ? `${searchesLabel(top.traffic)} búsquedas/mes` : 'Sin datos aún'}
+                onClick={() => stateRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              />
+            ) : (
+              <Kpi loading={loading} label="Temas locales" value={localTopics.length} sub="se buscan en un solo estado" />
+            )}
+            <Kpi
+              loading={live ? stateLoading : loading}
+              label={live ? 'Estado explorado' : 'Estado con más temas propios'}
+              value={live ? state.name : mostLocal ? STATE_BY_CODE[mostLocal].name : '—'}
+              sub={
+                live
+                  ? `${items.length} temas locales en DataForSEO`
+                  : mostLocal
+                    ? `${mostLocalCount} ${mostLocalCount === 1 ? 'tema que solo se busca' : 'temas que solo se buscan'} ahí`
+                    : 'Ninguno por ahora'
+              }
+              onClick={live ? () => stateRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : mostLocal && (() => setCode(mostLocal, { scroll: true }))}
             />
           </section>
 
@@ -558,12 +706,30 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
           <section className="card trends-map">
             <div className="trends-col">
               <div className="block-head">
-                <h2>Lo que se busca en más estados</h2>
+                <h2>{live ? 'Lo más buscado en México (DataForSEO)' : 'Lo que se busca en más estados'}</h2>
               </div>
-              <label className="field">
+              <form
+                className="field"
+                style={{ display: 'flex', gap: 6 }}
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (live && query.trim()) setCustomMapTopic(query.trim())
+                }}
+              >
                 <span className="sr-only">Buscar un tema</span>
-                <input className="input" type="search" placeholder="Buscar un tema (ej. Pachuca, lluvia)…" value={query} onChange={(e) => setQuery(e.target.value)} />
-              </label>
+                <input
+                  className="input"
+                  type="search"
+                  placeholder={live ? 'Filtrar o escribir tema para mapear…' : 'Buscar un tema (ej. Pachuca, lluvia)…'}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                {live && query.trim() && (
+                  <button type="submit" className="btn btn-sm" title="Ver interés por estado con DataForSEO">
+                    Mapear
+                  </button>
+                )}
+              </form>
               <label className="field field-inline">
                 <span>Categoría</span>
                 <select className="select select-sm" value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
@@ -595,11 +761,19 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
                               {titleCase(t.title)} <small className="topic-rank-cat">{categoryLabel(catOf(t.title))}</small>
                             </span>
                             <span className="topic-rank-bar" aria-hidden="true">
-                              <span style={{ width: `${Math.max(4, (t.states.length / maxStates) * 100)}%` }} />
+                              <span
+                                style={{
+                                  width: `${Math.max(4, live ? ((t.traffic || 0) / (topics[0]?.traffic || 1)) * 100 : (t.states.length / maxStates) * 100)}%`,
+                                }}
+                              />
                             </span>
                           </span>
                           <span className="topic-rank-count">
-                            {t.states.length === 1 ? `Solo ${STATE_BY_CODE[t.states[0].code].short}` : `${t.states.length} estados`}
+                            {live
+                              ? `${searchesLabel(t.traffic)}/mes`
+                              : t.states.length === 1
+                                ? `Solo ${STATE_BY_CODE[t.states[0].code].short}`
+                                : `${t.states.length} estados`}
                           </span>
                         </button>
                       </li>
@@ -612,7 +786,13 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
                   )}
                 </>
               ) : (
-                <p className="empty">{catFilter && !query.trim() ? `Ningún tema de ${categoryLabel(catFilter)} fue tendencia ${periodText}.` : `Ese tema no fue tendencia en ningún estado ${periodText}.`}</p>
+                <p className="empty">
+                  {live && query.trim()
+                    ? `No está en el Top ${topics.length} inicial, pero puedes pulsar «Mapear» para consultarlo en los 32 estados con DataForSEO.`
+                    : catFilter && !query.trim()
+                      ? `Ningún tema de ${categoryLabel(catFilter)} fue tendencia ${periodText}.`
+                      : `Ese tema no fue tendencia en ningún estado ${periodText}.`}
+                </p>
               )}
             </div>
 
@@ -620,34 +800,42 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
               <div className="block-head">
                 <h2>{painted ? <>¿Dónde se busca «{titleCase(painted.title)}»?</> : 'Mapa de México por estados'}</h2>
                 <p>
-                  {painted
-                    ? `Tendencia en ${painted.states.length === TOTAL ? 'los 32 estados' : `${painted.states.length} de ${TOTAL} estados`}${strong.length ? ` · en ${strong.length} está entre lo 3 más buscado` : ''}.`
-                    : 'Cargando…'}
+                  {live
+                    ? mxTopicGeo.loading
+                      ? 'Consultando los 32 estados en DataForSEO…'
+                      : mxTopicGeo.error
+                        ? mxTopicGeo.error.message
+                        : painted
+                          ? `Interés en ${strong.length + soft.length} de ${TOTAL} estados (DataForSEO)${strong.length ? ` · en ${strong.length} tiene interés alto` : ''}.`
+                          : 'Elige o escribe un tema.'
+                    : painted
+                      ? `Tendencia en ${painted.states.length === TOTAL ? 'los 32 estados' : `${painted.states.length} de ${TOTAL} estados`}${strong.length ? ` · en ${strong.length} está entre lo 3 más buscado` : ''}.`
+                      : 'Cargando…'}
                 </p>
               </div>
               <MexicoMap levels={levels} selected={code} describe={describe} onSelect={(c) => setCode(c, { scroll: true })} label={painted ? `Estados donde se busca ${painted.title}` : 'Mapa de México'} />
               <ul className="map-legend" aria-label="Leyenda">
                 <li>
-                  <i className="mx-l2" /> {live ? 'Entre lo 3 más buscado' : 'Entre sus 3 temas principales'}
+                  <i className="mx-l2" /> {live ? 'Interés alto (65–100)' : 'Entre sus 3 temas principales'}
                 </li>
                 <li>
-                  <i className="mx-l1" /> {live ? 'Entre lo 10 más buscado' : 'También fue tendencia'}
+                  <i className="mx-l1" /> {live ? 'Interés moderado (1–64)' : 'También fue tendencia'}
                 </li>
                 <li>
-                  <i className="mx-l0" /> No es tendencia
+                  <i className="mx-l0" /> {live ? 'Sin datos suficientes' : 'No es tendencia'}
                 </li>
               </ul>
-              {painted && (
+              {painted && (strong.length > 0 || soft.length > 0) && (
                 <details className="map-text">
                   <summary>Ver la lista de estados</summary>
                   {strong.length > 0 && (
                     <p>
-                      <strong>Entre lo 3 más buscado:</strong> {nameList(strong)}.
+                      <strong>{live ? 'Interés alto:' : 'Entre lo 3 más buscado:'}</strong> {nameList(strong)}.
                     </p>
                   )}
                   {soft.length > 0 && (
                     <p>
-                      <strong>Entre lo 10 más buscado:</strong> {nameList(soft)}.
+                      <strong>{live ? 'Interés moderado:' : 'Entre lo 10 más buscado:'}</strong> {nameList(soft)}.
                     </p>
                   )}
                 </details>
@@ -672,21 +860,28 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
           <SelectField label="Cambiar de estado" value={code} onChange={setCode} options={STATE_OPTIONS} />
         </div>
 
-        {items.length > 0 && (
+        {stateDfs.error && live && (
+          <p className="error" style={{ marginTop: 8 }}>
+            {stateDfs.error.message}
+          </p>
+        )}
+
+        {(items.length > 0 || stateLoading) && (
           <div className="insight-row">
             <div className="insight insight-top">
               <p className="insight-label">
                 <Icon name="trending" size={15} /> Lo #1 en {state.name}
               </p>
-              {loading ? (
+              {stateLoading ? (
                 <span className="kpi-loading" />
               ) : (
                 <>
                   <p className="insight-value">{titleCase(top.title)}</p>
                   <p className="insight-sub">
-                    {searchesLabel(top.traffic)} búsquedas · <Reach topic={reachOf(top)} here={code} />
+                    {searchesLabel(top.traffic)} búsquedas{live ? '/mes' : ''}
+                    {!live && <> · <Reach topic={reachOf(top)} here={code} /></>}
                   </p>
-                  {top.news[0] && (
+                  {top.news?.[0] && (
                     <p className="insight-why">
                       Por qué:{' '}
                       <a href={top.news[0].url} target="_blank" rel="noreferrer">
@@ -697,53 +892,83 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
                 </>
               )}
             </div>
-            <div className="insight">
-              <p className="insight-label">
-                <Icon name="pin" size={15} /> Solo en {state.name} <span className="insight-count">{loading ? '…' : exclusive.length}</span>
-              </p>
-              {exclusive.length ? (
-                <div className="topic-chips">
-                  {exclusive.map((it) => (
-                    <button key={it.title} type="button" className="chip" onClick={() => pickTopic(topicKey(it.title))}>
-                      {titleCase(it.title)}
-                    </button>
-                  ))}
+            {!live && (
+              <>
+                <div className="insight">
+                  <p className="insight-label">
+                    <Icon name="pin" size={15} /> Solo en {state.name} <span className="insight-count">{stateLoading ? '…' : exclusive.length}</span>
+                  </p>
+                  {exclusive.length ? (
+                    <div className="topic-chips">
+                      {exclusive.map((it) => (
+                        <button key={it.title} type="button" className="chip" onClick={() => pickTopic(topicKey(it.title))}>
+                          {titleCase(it.title)}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    !stateLoading && <p className="insight-empty">Ahora no tiene temas exclusivos: todo lo que busca también se busca en otros estados.</p>
+                  )}
                 </div>
-              ) : (
-                !loading && <p className="insight-empty">Ahora no tiene temas exclusivos: todo lo que busca también se busca en otros estados.</p>
-              )}
-            </div>
-            <div className="insight">
-              <p className="insight-label">
-                <Icon name="users" size={15} /> Igual que el resto del país <span className="insight-count">{loading ? '…' : national.length}</span>
-              </p>
-              {national.length ? (
-                <div className="topic-chips">
-                  {national.map((it) => (
-                    <button key={it.title} type="button" className="chip" onClick={() => pickTopic(topicKey(it.title))}>
-                      {titleCase(it.title)}
-                    </button>
-                  ))}
+                <div className="insight">
+                  <p className="insight-label">
+                    <Icon name="users" size={15} /> Igual que el resto del país <span className="insight-count">{stateLoading ? '…' : national.length}</span>
+                  </p>
+                  {national.length ? (
+                    <div className="topic-chips">
+                      {national.map((it) => (
+                        <button key={it.title} type="button" className="chip" onClick={() => pickTopic(topicKey(it.title))}>
+                          {titleCase(it.title)}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    !stateLoading && <p className="insight-empty">Ninguno de sus temas se busca en la mayoría del país.</p>
+                  )}
                 </div>
-              ) : (
-                !loading && <p className="insight-empty">Ninguno de sus temas se busca en la mayoría del país.</p>
-              )}
-            </div>
+              </>
+            )}
           </div>
         )}
 
+        {items.length > 0 && !stateLoading && (
+          <CategoryFilterPanel
+            title={`Categorías en tendencia en ${state.name}`}
+            summary={stateCatSummary}
+            selected={stateCats}
+            onToggle={toggleStateCat}
+            onClear={() => setStateCats([])}
+            totalCount={items.length}
+            formatMetric={(c) => `${c.count}`}
+          />
+        )}
+
         <div className="states-detail">
-          <Card title={`Todo lo que se busca en ${state.name}`} subtitle={loading ? 'Cargando…' : `${items.length} temas, del más al menos buscado`}>
-            {!loading && (
+          <Card
+            title={`Todo lo que se busca en ${state.name}`}
+            subtitle={
+              stateLoading
+                ? 'Consultando DataForSEO…'
+                : stateCats.length
+                  ? `${shownStateItems.length} de ${items.length} temas en ${stateCats.map((id) => categoryLabel(id)).join(', ')}`
+                  : `${items.length} temas, del más al menos buscado${live ? ' (DataForSEO)' : ''}`
+            }
+          >
+            {!stateLoading && (
+              shownStateItems.length === 0 ? (
+                <p className="empty">Ningún tema de {state.name} coincide con las categorías seleccionadas. Pulsa «Todas» para ver todo.</p>
+              ) : (
               <ol className="trend-list">
-                {items.map((it, i) => {
-                  const news = it.news[0]
+                {shownStateItems.map((it, i) => {
+                  const news = it.news?.[0]
+                  const catId = catOf(it.title, news?.title ?? '')
                   return (
                     <li key={it.title} className="trend-row">
                       <span className="trend-rank">{i + 1}</span>
                       <div className="trend-main">
                         <p className="trend-title">
-                          <strong>{titleCase(it.title)}</strong> <Reach topic={reachOf(it)} here={code} />
+                          <strong>{titleCase(it.title)}</strong> <small className="topic-rank-cat">{categoryLabel(catId)}</small>{' '}
+                          {!live && <Reach topic={reachOf(it)} here={code} />}
                         </p>
                         <p className="trend-why">
                           {news ? (
@@ -753,34 +978,47 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
                               </a>
                               <span> · {news.source}</span>
                             </>
-                          ) : (
+                          ) : it.url ? (
                             <a href={it.url} target="_blank" rel="noreferrer">
                               Ver noticias sobre este tema
                             </a>
+                          ) : (
+                            <span>
+                              Volumen mensual en {state.name}
+                              {it.cpc != null ? ` · CPC $${Number(it.cpc).toFixed(2)}` : ''}
+                            </span>
                           )}
-                          <span>{it.hours != null ? ` · ${it.hours} h en tendencia` : ` · desde hace ${timeAgo(it.started).replace(/^hace /, '')}`}</span>
+                          {it.hours != null ? (
+                            <span> · {it.hours} h en tendencia</span>
+                          ) : it.started ? (
+                            <span> · desde hace {timeAgo(it.started).replace(/^hace /, '')}</span>
+                          ) : null}
                         </p>
                       </div>
                       <div className="trend-side">
                         <span className="trend-searches">{searchesLabel(it.traffic)}</span>
-                        <span className="trend-searches-label">búsquedas</span>
-                        {onAnalyze && (
-                          <span className="trend-actions">
+                        <span className="trend-searches-label">{live ? 'búsquedas/mes' : 'búsquedas'}</span>
+                        <span className="trend-actions">
+                          <button type="button" className="icon-btn" onClick={() => setCityTerm(it.title)} title="Ver en municipios">
+                            <Icon name="pin" size={15} />
+                          </button>
+                          {onAnalyze && (
                             <button type="button" className="icon-btn" onClick={() => onAnalyze(it.title)} title="Analizar a fondo">
                               <Icon name="target" size={15} />
                             </button>
-                          </span>
-                        )}
+                          )}
+                        </span>
                       </div>
                     </li>
                   )
                 })}
               </ol>
+              )
             )}
           </Card>
 
           <Card title={`Comparar con ${otherName}`} actions={<SelectField label="Comparar con" value={other} onChange={setOther} options={STATE_OPTIONS.filter((s) => s.value !== code)} />}>
-            {loading ? (
+            {stateLoading || (live && otherDfs.loading && !otherDfs.data) ? (
               <p className="empty">Cargando…</p>
             ) : (
               <>
@@ -821,7 +1059,8 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
               title={`Ciudades y municipios de ${state.name}`}
               subtitle={
                 <span>
-                  Interés de búsqueda a nivel municipal / urbano para: <strong>{titleCase(currentCityTopic || 'tema')}</strong>
+                  Interés por municipio para: <strong>{titleCase(currentCityTopic || 'tema')}</strong>
+                  {cityComparison.data?.source === 'dataforseo' ? ' · DataForSEO' : ''} · toca un municipio para medir su volumen
                 </span>
               }
               actions={
@@ -843,16 +1082,39 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
                 )
               }
             >
-              {cityComparison.loading ? (
-                <p className="empty">Consultando ciudades de ${state.name} en Google Trends…</p>
-              ) : cityComparison.data?.cities && cityComparison.data.cities.length > 0 ? (
-                <CitiesCard data={cityComparison.data} colors={['var(--series-1)']} />
-              ) : (
-                <p className="empty">
-                  Google Trends no reportó desglose suficiente por ciudad para «{currentCityTopic}» en {state.name}. Prueba seleccionando otro tema arriba.
-                </p>
+              <MunicipalMap
+                stateCode={code}
+                topic={currentCityTopic}
+                cities={activeCities}
+                loading={cityComparison.loading || munVolume.loading}
+                selectedId={pickedMun?.id}
+                onMeasureAll={() => setMunVolKey(`${code}|${currentCityTopic}`)}
+                measuringAll={munVolume.loading}
+                measureError={munVolume.error?.message}
+                isDfsVolume={isDfsMunVol}
+                onSelect={(m) => {
+                  setPickedMun(m)
+                  requestAnimationFrame(() => explorerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+                }}
+              />
+              {!cityComparison.loading && !munVolume.loading && !activeCities.length && cityComparison.error && (
+                <div className="dfs-city-fallback">
+                  <p className="empty" style={{ margin: 0 }}>
+                    {cityComparison.error.message}
+                  </p>
+                </div>
               )}
             </Card>
+          </div>
+
+          {/* Volumen real y qué busca más la gente a nivel Municipio / Estado / País (DataForSEO) */}
+          <div style={{ gridColumn: '1 / -1', marginTop: '1.25rem' }} ref={explorerRef}>
+            <MunicipalityExplorer
+              stateCode={code}
+              trendItems={items}
+              pickedMunicipality={pickedMun}
+              onAnalyze={onAnalyze}
+            />
           </div>
         </div>
       </section>

@@ -12,6 +12,7 @@ import * as adminController from '../controllers/adminController.js'
 import * as authController from '../controllers/authController.js'
 import * as categoryController from '../controllers/categoryController.js'
 import * as compareController from '../controllers/compareController.js'
+import * as dataforseoController from '../controllers/dataforseoController.js'
 import * as feedsController from '../controllers/feedsController.js'
 import * as historyController from '../controllers/historyController.js'
 import * as savedQueryController from '../controllers/savedQueryController.js'
@@ -92,6 +93,18 @@ const ROUTES = [
 
   // Comparar términos (Google Trends: interés en el tiempo y por estado)
   route('GET', '/api/compare', readData, compareTerms, compareController.compare),
+
+  // Inteligencia municipal y volumen real de búsqueda (DataForSEO)
+  route('GET', '/api/dataforseo/status', readData, dataforseoController.status),
+  route('GET', '/api/dataforseo/locations', readData, dataforseoController.locations),
+  route('GET', '/api/dataforseo/state-trends', readData, seeStates, dataforseoController.stateTrends),
+  route('POST', '/api/dataforseo/state-municipalities-volume', readData, seeStates, dataforseoController.stateMunicipalitiesVolume),
+  route('POST', '/api/dataforseo/volume', readData, dataforseoController.volume),
+  route('POST', '/api/dataforseo/discover', readData, dataforseoController.discover),
+  route('POST', '/api/dataforseo/demography', readData, dataforseoController.demography),
+  route('POST', '/api/dataforseo/serp', readData, dataforseoController.serp),
+  route('POST', '/api/dataforseo/autocomplete', readData, dataforseoController.autocomplete),
+  route('POST', '/api/dataforseo/sentiment', readData, dataforseoController.sentiment),
 
   // Límite de consultas por día
   route('GET', '/api/usage', readData, usageController.status),

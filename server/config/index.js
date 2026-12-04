@@ -68,4 +68,12 @@ export const config = {
     // dirección necesita llamar a la API desde el navegador.
     corsOrigin: process.env.CORS_ORIGIN ?? '',
   },
+  dataforseo: {
+    login: (process.env.DATAFORSEO_LOGIN ?? '').trim(),
+    password: (process.env.DATAFORSEO_PASSWORD ?? '').trim(),
+    basicAuth: (process.env.DATAFORSEO_BASIC_AUTH ?? '').trim(),
+    sandbox: (process.env.DATAFORSEO_SANDBOX ?? 'false').toLowerCase() === 'true',
+    trendsFallback: (process.env.DATAFORSEO_TRENDS_FALLBACK ?? 'on').toLowerCase() !== 'off',
+    trendsPrimaryMx: (process.env.DATAFORSEO_TRENDS_PRIMARY_MX ?? 'on').toLowerCase() !== 'off',
+  },
 }

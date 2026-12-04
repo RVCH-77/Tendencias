@@ -40,6 +40,12 @@ const SOURCES = [
     ttl: 10 * MINUTE,
     minInterval: 61_000,
   },
+  {
+    prefix: '/api/gdelt',
+    target: 'https://api.gdeltproject.org/api/v2/doc/doc',
+    allow: /^\?query=[^&]+(&mode=(ArtList|TimelineVolInfo))?(&maxrecords=\d{1,2})?(&timespan=\w+)?&format=json$/,
+    ttl: 15 * MINUTE,
+  },
 ]
 
 const CACHE_MAX = 1500 // respuestas guardadas como máximo…

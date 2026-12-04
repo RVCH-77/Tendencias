@@ -10,6 +10,7 @@ import PageHeader, { PeriodSelect } from '../components/PageHeader.jsx'
 import RankList from '../components/RankList.jsx'
 import SaveQueryButton from '../components/SaveQueryButton.jsx'
 import SourceCard from '../components/SourceCard.jsx'
+import TopicDfsCard from '../components/TopicDfsCard.jsx'
 import TrendChart from '../components/TrendChart.jsx'
 import useAsync from '../hooks/useAsync.js'
 import { analyzeSeries } from '../lib/analysis.js'
@@ -388,6 +389,8 @@ function TopicResults({ topic, period, country = 'MX', onAnalyze, canEditCategor
           )}
         </SourceCard>
       </div>
+
+      <TopicDfsCard topic={topic} country={country} />
     </>
   )
 }

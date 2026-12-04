@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CountrySelect from '../components/CountrySelect.jsx'
 import Icon from '../components/Icon.jsx'
+import MunicipalityExplorer from '../components/MunicipalityExplorer.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import RankList from '../components/RankList.jsx'
 import SaveQueryButton from '../components/SaveQueryButton.jsx'
@@ -188,6 +189,16 @@ export default function SearchesView({ start, country = 'MX', setCountry, canSav
               ))}
             </div>
           </SourceCard>
+
+          {country === 'MX' && (
+            <MunicipalityExplorer
+              allowStateSwitch
+              allowCountryLevel
+              trendItems={result.ranking.slice(0, 40).map((r) => ({ title: r.text }))}
+              defaultSeed={result.query}
+              onAnalyze={drillDown}
+            />
+          )}
         </div>
       )}
     </div>
