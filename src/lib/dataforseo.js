@@ -102,7 +102,7 @@ export function fetchStateTrendsDfs(stateCode = 'MX', signal) {
   return request(`/api/dataforseo/state-trends${q}`, { signal })
 }
 
-export async function fetchStateMunicipalitiesVolume({ keyword, stateCode, limit = 15 }, signal) {
+export async function fetchStateMunicipalitiesVolume({ keyword, stateCode, limit = 100 }, signal) {
   const data = await request('/api/dataforseo/state-municipalities-volume', {
     method: 'POST',
     signal,

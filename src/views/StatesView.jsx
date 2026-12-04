@@ -397,7 +397,7 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
     { enabled: Boolean(currentCityTopic) && isMexicoMode }
   )
   const munVolume = useAsync(
-    (signal) => fetchStateMunicipalitiesVolume({ keyword: currentCityTopic, stateCode: code, limit: 15 }, signal),
+    (signal) => fetchStateMunicipalitiesVolume({ keyword: currentCityTopic, stateCode: code, limit: 100 }, signal),
     [munVolKey],
     { enabled: munVolActive && Boolean(currentCityTopic) && isMexicoMode }
   )

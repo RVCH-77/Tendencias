@@ -560,9 +560,9 @@ export async function getStateTrendsDfs({ stateCode = null, seeds = DEFAULT_STAT
   }
 }
 
-// Mide el volumen mensual real de un tema en los municipios principales de un estado (hasta `limit`),
-// reutilizando volumeCache (24 h) y devolviendo el formato { cities } que pinta MunicipalMap.
-export async function measureStateMunicipalitiesVolume({ keyword, stateCode, limit = 15 } = {}, now = Date.now()) {
+// Mide el volumen mensual real de un tema en todos los municipios del estado disponibles en DataForSEO
+// (hasta `limit`), reutilizando volumeCache (24 h) y devolviendo { cities } para pintar MunicipalMap.
+export async function measureStateMunicipalitiesVolume({ keyword, stateCode, limit = 100 } = {}, now = Date.now()) {
   if (!stateCode || !STATE_BY_CODE[stateCode]) throw badRequest('Estado no válido')
   const kw = String(keyword ?? '').trim()
   if (!cleanAdsKeyword(kw)) throw badRequest('Tema no válido para consultar volumen')
@@ -570,7 +570,7 @@ export async function measureStateMunicipalitiesVolume({ keyword, stateCode, lim
   const locs = await getMxLocations(now)
   const candidates = (locs.byState?.[stateCode] ?? [])
     .filter((m) => m.level !== 'state' && (m.locationCode || m.locationName))
-    .slice(0, Math.min(Math.max(Number(limit) || 15, 1), 25))
+    .slice(0, Math.min(Math.max(Number(limit) || 100, 1), 150))
 
   if (!candidates.length) {
     return { keyword: kw, stateCode, maxVolume: 0, cached: true, cost: 0, updatedAt: Date.now(), cities: [] }
@@ -593,17 +593,19 @@ export async function measureStateMunicipalitiesVolume({ keyword, stateCode, lim
         totalCost += res.cost ?? 0
         if (!res.cached) allCached = false
         const vol = res.items?.[0]?.searchVolume ?? 0
-        results[idx] = { name: m.name, lat: m.lat ?? null, lng: m.lng ?? null, searchVolume: vol }
+        const coords = m.lat != null && m.lng != null ? { lat: m.lat, lng: m.lng } : findCityCoords(m.name, stateCode)
+        results[idx] = { name: m.name, lat: coords?.lat ?? null, lng: coords?.lng ?? null, searchVolume: vol }
       } catch (e) {
         if (e.code === 'DFS_VERIFY_REQUIRED' || e.code === 'DFS_AUTH_ERROR' || e.code === 'DFS_NO_BALANCE' || e.code === 'DFS_NOT_CONFIGURED') {
           throw e
         }
-        results[idx] = { name: m.name, lat: m.lat ?? null, lng: m.lng ?? null, searchVolume: 0 }
+        const coords = m.lat != null && m.lng != null ? { lat: m.lat, lng: m.lng } : findCityCoords(m.name, stateCode)
+        results[idx] = { name: m.name, lat: coords?.lat ?? null, lng: coords?.lng ?? null, searchVolume: 0 }
       }
     }
   }
 
-  await Promise.all(Array.from({ length: Math.min(4, candidates.length) }, worker))
+  await Promise.all(Array.from({ length: Math.min(6, candidates.length) }, worker))
   const valid = results.filter(Boolean)
   const maxVolume = Math.max(0, ...valid.map((r) => r.searchVolume))
   const cities = valid

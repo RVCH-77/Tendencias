@@ -57,7 +57,11 @@ export function citiesByMunicipality(municipios, cities = []) {
   for (const c of cities) {
     const value = c.values?.[0] ?? 0
     if (!(value > 0)) continue
-    let hit = byName.get(normName(c.name)) ?? null
+    const cn = normName(c.name)
+    let hit =
+      byName.get(cn) ??
+      (cn.length >= 4 ? shapes.find((m) => m.norm.startsWith(`${cn} `) || cn.startsWith(`${m.norm} `)) : null) ??
+      null
     if (!hit && !c.approx && Number.isFinite(c.lat) && Number.isFinite(c.lng)) {
       hit = municipalityAt(shapes, c.lat, c.lng)
     }

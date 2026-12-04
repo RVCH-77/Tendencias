@@ -203,7 +203,7 @@ export async function stateMunicipalitiesVolume(req, res) {
   const subject = `munvol:${stateCode}:${keyword.toLowerCase()}`
   await usageService.ensureAllowed(req.user, 'busqueda', subject)
 
-  const limit = Math.min(Math.max(Number(body.limit) || 15, 1), 25)
+  const limit = Math.min(Math.max(Number(body.limit) || 100, 1), 150)
   const result = await dataforseoService.measureStateMunicipalitiesVolume({ keyword, stateCode, limit })
 
   await usageService.register(req.user, 'busqueda', subject)
