@@ -30,7 +30,7 @@ export function applyTheme(theme = storedTheme()) {
   if (theme === 'sistema') delete root.dataset.theme
   else root.dataset.theme = theme === 'oscuro' ? 'dark' : 'light'
   // Color de la barra del navegador en el celular (Android, Safari).
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark(theme) ? '#0b0b10' : '#f2f2ef')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark(theme) ? '#0b0d12' : '#f8fafc')
   window.dispatchEvent(new Event(THEME_CHANGED))
 }
 

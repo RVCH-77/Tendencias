@@ -1,138 +1,154 @@
 /* ==========================================================================
-   Tokens. Dos familias de color que no se mezclan:
-   - Acento (--accent*): solo interfaz — marca, menú, botones, títulos, fondo
-     de partículas. Degradado índigo → violeta → rosa.
-   - Series (--series-*): solo datos — fuentes y gráficas (paleta validada
-     para daltonismo, en orden fijo). El acento nunca se usa en una gráfica.
+   Tokens — Obsidiana & Azul Ejecutivo (Radar de Tendencias).
+   - Oscuro arquitectónico (#0B0D12), acero (#12151E), controles inset (#0D1017),
+     tinta fría (#F3F5F9), secundario (#8E98AD), acento cobalto (#3B82F6).
+   - Sin degradados decorativos, sin pills; radios estrictos de 4px y bordes 1px.
+   - Modo claro corporativo en pizarra blanca (#F8FAFC).
    ========================================================================== */
 :root {
   color-scheme: light;
-  --accent: #4f46e5;
-  --accent-2: #9333ea;
-  --accent-3: #db2777;
-  --accent-grad: linear-gradient(135deg, var(--accent), var(--accent-2) 55%, var(--accent-3));
-  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
-  --accent-text: #4338ca;
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --accent: #2563eb;
+  --accent-2: #2563eb;
+  --accent-3: #2563eb;
+  --accent-grad: #2563eb;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --accent-text: #1d4ed8;
   --on-accent: #ffffff;
-  --glow-1: color-mix(in srgb, var(--accent) 14%, transparent);
-  --glow-2: color-mix(in srgb, var(--accent-3) 10%, transparent);
-  --page: #f2f2ef;
-  --surface: #fcfcfb;
-  --surface-2: #f0efec;
-  --surface-3: #e8e7e2;
-  --text: #0b0b0b;
-  --text-2: #52514e;
-  --muted: #898781;
-  --grid: #e1e0d9;
-  --axis: #c3c2b7;
-  --border: rgba(11, 11, 11, 0.09);
-  --shadow: 0 1px 2px rgba(11, 11, 11, 0.04), 0 6px 20px rgba(11, 11, 11, 0.05);
-  --focus: #4f46e5;
-  --up: #006300;
-  --down: #d03b3b;
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --series-5: #e87ba4;
-  --series-6: #008300;
-  --series-7: #4a3aa7;
-  --series-8: #e34948;
-  --radius: 14px;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --page: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --surface-3: #e2e8f0;
+  --text: #0f172a;
+  --text-2: #475569;
+  --muted: #64748b;
+  --grid: #e2e8f0;
+  --axis: #94a3b8;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --focus: #2563eb;
+  --up: #059669;
+  --down: #dc2626;
+  --series-1: #2563eb;
+  --series-2: #0ea5e9;
+  --series-3: #10b981;
+  --series-4: #f59e0b;
+  --series-5: #6366f1;
+  --series-6: #ec4899;
+  --series-7: #14b8a6;
+  --series-8: #ef4444;
+  --radius: 4px;
+  font-family: var(--font-body);
   font-size: 15px;
   line-height: 1.5;
   color: var(--text);
   background: var(--page);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Oscuro: el que se elija (data-theme="dark", lib/theme.js) o, sin elección, el del dispositivo.
-   Los dos bloques llevan los mismos valores: si cambias uno, cambia el otro. */
+/* Oscuro ejecutivo (#0B0D12): elegido o por sistema. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --accent: #818cf8;
-  --accent-2: #c084fc;
-  --accent-3: #f472b6;
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
-  --accent-text: #a5b4fc;
-  --on-accent: #0d0d14;
-  --glow-1: color-mix(in srgb, var(--accent) 12%, transparent);
-  --glow-2: color-mix(in srgb, var(--accent-3) 8%, transparent);
-  --page: #0b0b10;
-  --surface: #1a1a19;
-  --surface-2: #242423;
-  --surface-3: #2f2f2d;
-  --text: #ffffff;
-  --text-2: #c3c2b7;
-  --muted: #898781;
-  --grid: #2c2c2a;
-  --axis: #383835;
-  --border: rgba(255, 255, 255, 0.09);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --focus: #818cf8;
-  --up: #0ca30c;
-  --down: #e66767;
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --series-4: #c98500;
-  --series-5: #d55181;
-  --series-6: #008300;
-  --series-7: #9085e9;
-  --series-8: #e66767;
+  --accent: #3b82f6;
+  --accent-2: #3b82f6;
+  --accent-3: #3b82f6;
+  --accent-grad: #3b82f6;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-text: #60a5fa;
+  --on-accent: #ffffff;
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --page: #0b0d12;
+  --surface: #12151e;
+  --surface-2: #0d1017;
+  --surface-3: #181c27;
+  --text: #f3f5f9;
+  --text-2: #9aa4b8;
+  --muted: #6b768c;
+  --grid: #1e2433;
+  --axis: #334155;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --shadow: none;
+  --focus: #3b82f6;
+  --up: #10b981;
+  --down: #f87171;
+  --series-1: #3b82f6;
+  --series-2: #38bdf8;
+  --series-3: #10b981;
+  --series-4: #f59e0b;
+  --series-5: #818cf8;
+  --series-6: #f472b6;
+  --series-7: #2dd4bf;
+  --series-8: #f87171;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --accent: #818cf8;
-    --accent-2: #c084fc;
-    --accent-3: #f472b6;
-    --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
-    --accent-text: #a5b4fc;
-    --on-accent: #0d0d14;
-    --glow-1: color-mix(in srgb, var(--accent) 12%, transparent);
-    --glow-2: color-mix(in srgb, var(--accent-3) 8%, transparent);
-    --page: #0b0b10;
-    --surface: #1a1a19;
-    --surface-2: #242423;
-    --surface-3: #2f2f2d;
-    --text: #ffffff;
-    --text-2: #c3c2b7;
-    --muted: #898781;
-    --grid: #2c2c2a;
-    --axis: #383835;
-    --border: rgba(255, 255, 255, 0.09);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --focus: #818cf8;
-    --up: #0ca30c;
-    --down: #e66767;
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --series-3: #199e70;
-    --series-4: #c98500;
-    --series-5: #d55181;
-    --series-6: #008300;
-    --series-7: #9085e9;
-    --series-8: #e66767;
+    --accent: #3b82f6;
+    --accent-2: #3b82f6;
+    --accent-3: #3b82f6;
+    --accent-grad: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --accent-text: #60a5fa;
+    --on-accent: #ffffff;
+    --glow-1: transparent;
+    --glow-2: transparent;
+    --page: #0b0d12;
+    --surface: #12151e;
+    --surface-2: #0d1017;
+    --surface-3: #181c27;
+    --text: #f3f5f9;
+    --text-2: #9aa4b8;
+    --muted: #6b768c;
+    --grid: #1e2433;
+    --axis: #334155;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.15);
+    --shadow: none;
+    --focus: #3b82f6;
+    --up: #10b981;
+    --down: #f87171;
+    --series-1: #3b82f6;
+    --series-2: #38bdf8;
+    --series-3: #10b981;
+    --series-4: #f59e0b;
+    --series-5: #818cf8;
+    --series-6: #f472b6;
+    --series-7: #2dd4bf;
+    --series-8: #f87171;
   }
 }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
-/* Alturas de pantalla: 100dvh (altura visible) donde exista; en Safari de iPhone/iPad, 100vh
-   incluye la zona que tapa la barra del navegador. 100vh queda como respaldo. */
 body {
   margin: 0; min-height: 100vh; min-height: 100dvh;
-  background:
-    radial-gradient(900px 600px at 0% 0%, var(--glow-1), transparent 70%),
-    radial-gradient(800px 600px at 100% 100%, var(--glow-2), transparent 70%),
-    var(--page);
-  background-attachment: fixed;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-body);
 }
-::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+/* Textura fija de ruido fractal SVG ultra sutil al 2% sin capturar clics. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.02;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+h1, h2, h3, .brand-name {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+::selection { background: rgba(59, 130, 246, 0.28); color: var(--text); }
 
-/* Fondo de partículas (components/ParticleField.jsx): fijo, detrás de todo, sin capturar clics. */
-.particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.particles { display: none; }
 .gradient-text {
   background: var(--accent-grad); -webkit-background-clip: text; background-clip: text;
   color: transparent; -webkit-text-fill-color: transparent;
