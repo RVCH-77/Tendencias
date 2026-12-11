@@ -3,6 +3,17 @@
 import { COUNTRY_NAME } from './countries.js'
 import { STATE_BY_CODE, STATES } from './states.js'
 import { mergeMunicipalities } from './mxLocations.js'
+import { COUNTRIES } from './worldMap.js'
+
+const OTHER_COUNTRIES = COUNTRIES.filter((c) => c.code !== 'MX')
+
+export const ALL_COUNTRY_OPTIONS = Object.freeze([
+  { code: '', name: 'Mundial (Todos los países)' },
+  { code: 'MX', name: COUNTRY_NAME.MX ?? 'México' },
+  ...OTHER_COUNTRIES.map((c) => ({ code: c.code, name: c.name })),
+])
+
+const regionCache = new Map()
 
 export const GEO_LEVELS = Object.freeze([
   { id: 'country', label: 'País', liveSupported: true },
@@ -13,7 +24,27 @@ export const GEO_LEVELS = Object.freeze([
 
 export function getStatesForCountry(countryCode = 'MX') {
   if (countryCode === 'MX') return STATES
-  return []
+  return regionCache.get(countryCode) ?? []
+}
+
+// Carga asíncronamente los estados/provincias/regiones de cualquier país desde public/geo/<ISO2>.json.
+export async function loadStatesForCountry(countryCode) {
+  if (!countryCode) return []
+  if (countryCode === 'MX') return STATES
+  if (regionCache.has(countryCode)) return regionCache.get(countryCode)
+  const base = import.meta.env?.BASE_URL ?? '/'
+  try {
+    const res = await fetch(`${base}geo/${countryCode}.json`)
+    if (!res.ok) return []
+    const shape = await res.json()
+    const list = (shape.regions ?? [])
+      .map((r) => ({ code: r.code, name: r.name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+    regionCache.set(countryCode, list)
+    return list
+  } catch {
+    return []
+  }
 }
 
 export function getCitiesForState(stateCode, liveItems = []) {
@@ -37,7 +68,10 @@ export function formatGeoPath({ country = 'MX', state = '', city = '', neighborh
   const parts = []
   if (neighborhood) parts.push(neighborhood)
   if (city) parts.push(city)
-  if (state) parts.push(STATE_BY_CODE[state]?.name ?? state)
+  if (state) {
+    const cachedState = regionCache.get(country)?.find((r) => r.code === state)?.name
+    parts.push(STATE_BY_CODE[state]?.name ?? cachedState ?? state)
+  }
   if (country) parts.push(COUNTRY_NAME[country] ?? country)
   else parts.push('Mundial')
   return parts.join(', ')
