@@ -9,7 +9,7 @@
     "dev:movil": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test \"src/lib/*.test.js\" \"src/stores/*.test.js\" \"src/utils/**/*.test.js\" \"src/features/**/*.test.js\" \"server/tests/*.test.js\"",
+    "test": "node --test \"src/lib/*.test.js\" \"src/context/*.test.js\" \"src/stores/*.test.js\" \"src/utils/**/*.test.js\" \"src/features/**/*.test.js\" \"server/tests/*.test.js\"",
     "api": "node server/apiServer.js",
     "db:init": "node server/db/migrate.js",
     "user": "node server/cli/users.js",

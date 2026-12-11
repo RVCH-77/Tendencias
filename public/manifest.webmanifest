@@ -1,0 +1,20 @@
+{
+  "name": "Radar de Tendencias",
+  "short_name": "Radar",
+  "description": "Plataforma ejecutiva de monitoreo, inteligencia y análisis de tendencias digitales.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "lang": "es-MX",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

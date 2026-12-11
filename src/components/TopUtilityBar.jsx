@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useCache } from '../context/CacheContext.jsx'
 import HelpFaqModal from './HelpFaqModal.jsx'
 
 const SOCIAL_LINKS = [
@@ -10,18 +11,40 @@ const SOCIAL_LINKS = [
 
 export default function TopUtilityBar({ onLogout }) {
   const [helpOpen, setHelpOpen] = useState(false)
+  const { isOnline, canInstall, promptInstall, updateAvailable, applyUpdate, clearCache } = useCache()
+
+  const handleLogout = () => {
+    clearCache()
+    onLogout?.()
+  }
 
   return (
     <>
       <header className="topbar" aria-label="Barra superior">
         <div className="topbar-id">
-          <span className="topbar-dot" aria-hidden="true" />
-          <span>RADAR — MONITOREO 01</span>
+          <span
+            className="topbar-dot"
+            style={!isOnline ? { background: 'var(--down)' } : undefined}
+            aria-hidden="true"
+          />
+          <span>{isOnline ? 'RADAR — MONITOREO 01' : 'RADAR — MODO SIN CONEXIÓN (CACHÉ)'}</span>
         </div>
 
         <span className="topbar-line" aria-hidden="true" />
 
         <div className="topbar-actions">
+          {updateAvailable && (
+            <button type="button" className="topbar-btn" style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }} onClick={applyUpdate}>
+              Actualizar app
+            </button>
+          )}
+
+          {canInstall && (
+            <button type="button" className="topbar-btn" style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }} onClick={promptInstall}>
+              Instalar App
+            </button>
+          )}
+
           <button type="button" className="topbar-btn" onClick={() => setHelpOpen(true)}>
             Ayuda / FAQs
           </button>
@@ -35,7 +58,7 @@ export default function TopUtilityBar({ onLogout }) {
             ))}
           </div>
 
-          <button type="button" className="topbar-btn topbar-btn--danger" onClick={onLogout}>
+          <button type="button" className="topbar-btn topbar-btn--danger" onClick={handleLogout}>
             Desconectar
           </button>
         </div>
