@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import AuthLayout, { AuthDone } from '../components/AuthLayout.jsx'
-import { navigate } from '../hooks/useHashRoute.js'
-import { verifyEmail } from '../lib/auth.js'
+import { verifyEmail } from '../api/auth.js'
 
 // Confirma el correo en cuanto se abre el enlace (#/confirmar?token=…).
 export default function VerifyEmailView({ token }) {
+  const navigate = useNavigate()
   const [state, setState] = useState({ status: token ? 'loading' : 'error', message: token ? null : 'El enlace no trae el código necesario. Ábrelo completo desde el correo.' })
   const sent = useRef(false) // React en modo estricto ejecuta los efectos dos veces en desarrollo
 

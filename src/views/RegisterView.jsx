@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import AuthLayout, { AuthDone, PasswordInput } from '../components/AuthLayout.jsx'
-import { navigate } from '../hooks/useHashRoute.js'
-import { authConfig, register } from '../lib/auth.js'
-import { suggestUsername } from '../lib/names.js'
+import { authConfig, register } from '../api/auth.js'
+import { suggestUsername } from '../utils/names.js'
 
 // Solicitud de cuenta. Las reglas reales las aplica el servidor (services/accountService.js);
 // aquí solo se revisa lo obvio para avisar antes de enviar.
@@ -12,6 +12,7 @@ const USERNAME_RE = /^[a-z0-9._-]{3,50}$/
 const DONE_TITLES = { pending: 'Solicitud enviada', verify: 'Revisa tu correo', approved: 'Cuenta lista' }
 
 export default function RegisterView() {
+  const navigate = useNavigate()
   const [form, setForm] = useState({ firstName: '', lastName: '', username: '', email: '', password: '', confirm: '', website: '' })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)

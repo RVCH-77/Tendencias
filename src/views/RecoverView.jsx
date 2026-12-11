@@ -1,12 +1,13 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import AuthLayout, { AuthDone, PasswordInput } from '../components/AuthLayout.jsx'
-import { navigate } from '../hooks/useHashRoute.js'
-import { recoverPassword } from '../lib/auth.js'
+import { recoverPassword } from '../api/auth.js'
 
 // Recuperar la contraseña sin correo (#/recuperar con PASSWORD_RECOVERY=code): usuario o correo,
 // el código de recuperación que se le dio al entrar y la contraseña nueva. El código sirve una
 // vez; al volver a entrar, la página le da otro.
 export default function RecoverView() {
+  const navigate = useNavigate()
   const [identifier, setIdentifier] = useState('')
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')

@@ -1,12 +1,13 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import AuthLayout, { AuthDone } from '../components/AuthLayout.jsx'
-import { navigate } from '../hooks/useHashRoute.js'
-import { forgotPassword } from '../lib/auth.js'
+import { forgotPassword } from '../api/auth.js'
 
 // Pide el enlace para restablecer la contraseña, con el usuario o el correo. El enlace siempre
 // llega al correo confirmado de la cuenta, y la respuesta es la misma exista o no, para no
 // revelar quién tiene cuenta.
 export default function ForgotPasswordView() {
+  const navigate = useNavigate()
   const [identifier, setIdentifier] = useState('')
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)

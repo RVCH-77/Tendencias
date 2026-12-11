@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import AuthLayout, { AuthDone, PasswordInput } from '../components/AuthLayout.jsx'
-import { navigate } from '../hooks/useHashRoute.js'
-import { resetPassword } from '../lib/auth.js'
+import { resetPassword } from '../api/auth.js'
 
 // Crea la contraseña nueva con el enlace del correo (#/restablecer?token=…).
 export default function ResetPasswordView({ token, onDone }) {
+  const navigate = useNavigate()
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState(null)
