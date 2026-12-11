@@ -6,7 +6,8 @@ export const SHOW_LAB = false
 // Cada pantalla se descarga bajo demanda (code splitting) y se precarga en segundo plano
 // según los permisos del usuario.
 export const VIEWS = {
-  pulso: () => import('../views/PulseView.jsx'),
+  pulso: () => import('../features/pulse/PulseWorkspace.jsx'),
+  buscar: () => import('../features/search/SearchWorkspace.jsx'),
   estados: () => import('../views/StatesView.jsx'),
   tema: () => import('../views/TopicView.jsx'),
   busquedas: () => import('../views/SearchesView.jsx'),
@@ -23,7 +24,16 @@ export const LAZY_VIEWS = Object.fromEntries(
 
 // Cada sección define su ruta en React Router y los permisos exigidos por el rol.
 export const NAV = [
-  { id: 'pulso', path: '/pulso', group: 'explorar', label: 'Pulso', short: 'Pulso', icon: 'pulse', permission: 'pulso.ver' },
+  { id: 'pulso', path: '/pulso', group: 'principal', label: 'Pulso', short: 'Pulso', icon: 'pulse', permission: 'pulso.ver' },
+  {
+    id: 'buscar',
+    path: '/buscar',
+    group: 'principal',
+    label: 'Buscar',
+    short: 'Buscar',
+    icon: 'search',
+    permission: ['tema.ver', 'busquedas.ver', 'estados.ver'],
+  },
   { id: 'estados', path: '/estados', group: 'explorar', label: 'Por estado', short: 'Estados', icon: 'pin', permission: 'estados.ver' },
   { id: 'tema', path: '/tema', group: 'explorar', label: 'Analizar tema', short: 'Tema', icon: 'target', permission: 'tema.ver' },
   { id: 'busquedas', path: '/busquedas', group: 'explorar', label: 'Qué busca la gente', short: 'Búsquedas', icon: 'search', permission: 'busquedas.ver' },
@@ -44,7 +54,8 @@ export const NAV = [
 ].filter(Boolean)
 
 export const NAV_GROUPS = [
-  { id: 'explorar', label: 'Explorar' },
+  { id: 'principal', label: 'Principal' },
+  { id: 'explorar', label: 'Vistas clásicas' },
   { id: 'espacio', label: 'Tu espacio' },
 ]
 

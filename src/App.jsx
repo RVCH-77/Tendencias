@@ -4,6 +4,8 @@ import AccountMenu, { AccountCard, AccountPanel } from './components/AccountMenu
 import { Sheet } from './components/Dialog.jsx'
 import Icon from './components/Icon.jsx'
 import ParticleField from './components/ParticleField.jsx'
+import TopUtilityBar from './components/TopUtilityBar.jsx'
+import './features/workspace.css'
 import usePendingRequests from './hooks/usePendingRequests.js'
 import { COUNTRY_NAME } from './utils/geo/countries.js'
 import { MEXICO } from './utils/geo/regions.js'
@@ -20,7 +22,8 @@ import {
 import { filtersStore, useFiltersStore } from './stores/filtersStore.js'
 
 const {
-  pulso: PulseView,
+  pulso: PulseWorkspace,
+  buscar: SearchWorkspace,
   estados: StatesView,
   tema: TopicView,
   busquedas: SearchesView,
@@ -166,6 +169,35 @@ export default function App({ user, onLogout, onNewRecoveryCode }) {
       </aside>
 
       <main className="main">
+        <TopUtilityBar onLogout={onLogout} />
+        {(allowed('pulso') || allowed('buscar')) && (
+          <div className="mode-tabs" role="tablist" aria-label="Módulos principales">
+            {allowed('pulso') && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'pulso'}
+                className={`mode-tab mode-tab--pulse${view === 'pulso' ? ' is-active' : ''}`}
+                onClick={() => go('pulso')}
+              >
+                <Icon name="pulse" size={18} />
+                <span>PULSO</span>
+              </button>
+            )}
+            {allowed('buscar') && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'buscar'}
+                className={`mode-tab mode-tab--search${view === 'buscar' ? ' is-active' : ''}`}
+                onClick={() => go('buscar')}
+              >
+                <Icon name="search" size={18} />
+                <span>BUSCAR</span>
+              </button>
+            )}
+          </div>
+        )}
         <Suspense fallback={<ViewLoading />}>
           {!nav.length ? (
             <div className="page">
@@ -181,7 +213,35 @@ export default function App({ user, onLogout, onNewRecoveryCode }) {
               {allowed('pulso') && (
                 <Route
                   path="/pulso"
-                  element={<PulseView period={period} setPeriod={setPeriod} country={country} setCountry={setCountry} onAnalyze={allowed('tema') ? analyze : undefined} />}
+                  element={
+                    <PulseWorkspace
+                      period={period}
+                      setPeriod={setPeriod}
+                      country={country}
+                      setCountry={setCountry}
+                      onAnalyze={allowed('tema') ? analyze : undefined}
+                    />
+                  }
+                />
+              )}
+              {allowed('buscar') && (
+                <Route
+                  path="/buscar"
+                  element={
+                    <SearchWorkspace
+                      period={period}
+                      setPeriod={setPeriod}
+                      country={country}
+                      setCountry={setCountry}
+                      canSave={canSave}
+                      canEditCategories={canEditCategories}
+                      canSeeStates={allowed('estados')}
+                      canSeeTopic={allowed('tema')}
+                      canSeeSearches={allowed('busquedas')}
+                      onCompare={allowed('comparar') ? compareTerm : undefined}
+                      onAnalyze={allowed('tema') ? analyze : undefined}
+                    />
+                  }
                 />
               )}
               {allowed('categorias') && (
