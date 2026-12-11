@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import useAsync from '../hooks/useAsync.js'
-import { fetchComparison } from '../lib/compare.js'
-import { fmtInt, titleCase } from '../lib/format.js'
+import { fetchComparison } from '../api/compare.js'
+import { fmtInt, titleCase } from '../utils/format.js'
 import { COUNTRY_BY_CODE } from './WorldMap.jsx'
 import { Card } from './ui.jsx'
 

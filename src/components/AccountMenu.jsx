@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { SOURCE_IDS, SOURCES } from '../lib/sources/index.js'
-import { USAGE_CHANGED, usageStatus } from '../lib/usage.js'
+import { USAGE_CHANGED, usageStatus } from '../api/usage.js'
 import Icon, { SourceIcon } from './Icon.jsx'
 import ThemeSwitch from './ThemeSwitch.jsx'
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { THEME_CHANGED } from '../lib/theme.js'
+import { THEME_CHANGED } from '../utils/theme.js'
 
 // Fondo de partículas que reacciona al mouse (canvas a pantalla completa, detrás del contenido).
 //

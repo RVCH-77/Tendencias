@@ -1,4 +1,4 @@
-import { THEMES, useTheme } from '../lib/theme.js'
+import { THEMES, useTheme } from '../utils/theme.js'
 import Icon from './Icon.jsx'
 
 // Claro · Oscuro · Sistema (igual que el dispositivo). withLabels: con el nombre bajo cada ícono.

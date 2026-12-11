@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { GT_CATEGORIES } from './categories.js'
+import { GT_CATEGORIES } from '../lib/categories.js'
 import { api } from './api.js'
-import { periodInfo } from './periods.js'
-import { STATE_BY_CODE } from './states.js'
+import { periodInfo } from '../utils/periods.js'
+import { STATE_BY_CODE } from '../utils/geo/states.js'
 import { STATE_PERIODS } from './trendHistory.js'
-import { comparePeriod } from './comparePeriods.js'
+import { comparePeriod } from '../lib/comparePeriods.js'
 
 // Consultas guardadas ("Mis consultas", server/controllers/savedQueryController.js). La lista se
 // carga una vez y se comparte entre el botón "Guardar" de cada pantalla y "Mis consultas": todos

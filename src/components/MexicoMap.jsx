@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { PATHS, VIEWBOX } from '../lib/mexicoMap.js'
-import { STATES } from '../lib/states.js'
+import { PATHS, VIEWBOX } from '../utils/geo/mexicoMap.js'
+import { STATES } from '../utils/geo/states.js'
 
 // Mapa de México con la silueta real de los 32 estados (Natural Earth, lib/mexicoMap.js).
 // Codifica UNA cosa con énfasis: dónde es tendencia el tema elegido.

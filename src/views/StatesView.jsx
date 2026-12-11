@@ -13,18 +13,18 @@ import PageHeader from '../components/PageHeader.jsx'
 import SaveQueryButton from '../components/SaveQueryButton.jsx'
 import { Card, Segmented, SelectField, Tip } from '../components/ui.jsx'
 import useAsync from '../hooks/useAsync.js'
-import { fetchComparison } from '../lib/compare.js'
-import { fetchStateMunicipalitiesVolume, fetchStateTrendsDfs } from '../lib/dataforseo.js'
-import { searchesLabel, titleCase } from '../lib/format.js'
-import { WORLD } from '../lib/regions.js'
+import { fetchComparison } from '../api/compare.js'
+import { fetchStateMunicipalitiesVolume, fetchStateTrendsDfs } from '../api/dataforseo.js'
+import { searchesLabel, titleCase } from '../utils/format.js'
+import { WORLD } from '../utils/geo/regions.js'
 import { fetchTrendingResilient } from '../lib/sources/googleTrends.js'
 import { compareStates, compareTwo, searchTopics, topicKey, uniqueTopics } from '../lib/stateTrends.js'
-import { STATE_BY_CODE, STATES } from '../lib/states.js'
-import { timeAgo } from '../lib/time.js'
-import { STATE_PERIODS, fetchStatesHistory, fetchTopicHistory } from '../lib/trendHistory.js'
-import { fileSlug } from '../lib/xlsx.js'
+import { STATE_BY_CODE, STATES } from '../utils/geo/states.js'
+import { timeAgo } from '../utils/time.js'
+import { STATE_PERIODS, fetchStatesHistory, fetchTopicHistory } from '../api/trendHistory.js'
+import { fileSlug } from '../features/reports/xlsx.js'
 import { CATEGORIES, categoryLabel } from '../lib/categories.js'
-import { topicCategory, useCategoryOverrides } from '../lib/categoryApi.js'
+import { topicCategory, useCategoryOverrides } from '../api/categoryApi.js'
 
 // Tendencias por estado, de lo general a lo particular:
 //   1. Indicadores clave: la respuesta en 5 segundos (tema #1 del país, temas locales…).
@@ -378,7 +378,34 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
   // Desglose a nivel de ciudad / municipio dentro del estado
   const [cityTerm, setCityTerm] = useState('')
   const [munVolKey, setMunVolKey] = useState('')
-  const currentCityTopic = cityTerm || top?.title || items[0]?.title || ''
+  const currentCityTopic = cityTerm || top?.title || items[0]?.title || topics[0]?.title || ''
+  const cityTopicGroups = useMemo(() => {
+    const seen = new Set()
+    const take = (title) => {
+      const k = topicKey(title)
+      if (!k || seen.has(k)) return false
+      seen.add(k)
+      return true
+    }
+    const stateTopics = []
+    for (const it of items) {
+      if (it?.title && take(it.title)) stateTopics.push(it.title)
+    }
+    const nationalTopics = []
+    for (const t of topics) {
+      if (t?.title && take(t.title)) nationalTopics.push(t.title)
+    }
+    const extraTopics = []
+    for (const title of [painted?.title, customMapTopic, cityTerm]) {
+      if (title && take(title)) extraTopics.push(title)
+    }
+    return {
+      stateTopics,
+      nationalTopics,
+      extraTopics,
+      total: stateTopics.length + nationalTopics.length + extraTopics.length,
+    }
+  }, [items, topics, painted?.title, customMapTopic, cityTerm])
   const munVolActive = munVolKey === `${code}|${currentCityTopic}`
   const [pickedMun, setPickedMun] = useState(null) // municipio tocado en el submapa
   const explorerRef = useRef(null)
@@ -1064,19 +1091,37 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
                 </span>
               }
               actions={
-                items.length > 0 && (
+                cityTopicGroups.total > 0 && (
                   <label className="field field-inline" style={{ margin: 0 }}>
-                    <span style={{ fontSize: '0.85rem' }}>Tema:</span>
+                    <span style={{ fontSize: '0.85rem' }}>Tema ({cityTopicGroups.total}):</span>
                     <select
                       className="select select-sm"
                       value={currentCityTopic}
                       onChange={(e) => setCityTerm(e.target.value)}
                     >
-                      {items.slice(0, 30).map((it) => (
-                        <option key={it.title} value={it.title}>
-                          {titleCase(it.title)}
-                        </option>
-                      ))}
+                      {(() => {
+                        const groups = [
+                          { label: `En ${state.name} (${cityTopicGroups.stateTopics.length})`, list: cityTopicGroups.stateTopics },
+                          { label: `Tendencias en México (${cityTopicGroups.nationalTopics.length})`, list: cityTopicGroups.nationalTopics },
+                          { label: `Otros temas (${cityTopicGroups.extraTopics.length})`, list: cityTopicGroups.extraTopics },
+                        ].filter((g) => g.list.length > 0)
+                        if (groups.length === 1) {
+                          return groups[0].list.map((title) => (
+                            <option key={title} value={title}>
+                              {titleCase(title)}
+                            </option>
+                          ))
+                        }
+                        return groups.map((g) => (
+                          <optgroup key={g.label} label={g.label}>
+                            {g.list.map((title) => (
+                              <option key={title} value={title}>
+                                {titleCase(title)}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))
+                      })()}
                     </select>
                   </label>
                 )

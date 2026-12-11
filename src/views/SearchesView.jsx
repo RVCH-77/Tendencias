@@ -7,11 +7,11 @@ import RankList from '../components/RankList.jsx'
 import SaveQueryButton from '../components/SaveQueryButton.jsx'
 import SourceCard from '../components/SourceCard.jsx'
 import { Segmented } from '../components/ui.jsx'
-import { regionFor } from '../lib/countries.js'
-import { downloadCsv } from '../lib/csv.js'
-import { fmtInt } from '../lib/format.js'
+import { regionFor } from '../utils/geo/countries.js'
+import { downloadCsv } from '../features/reports/csv.js'
+import { fmtInt } from '../utils/format.js'
 import { expandQuery, summarize } from '../lib/suggest.js'
-import { registerQuery } from '../lib/usage.js'
+import { registerQuery } from '../api/usage.js'
 
 const GROUPS = ['Preguntas', 'Comparaciones', 'A–Z', 'Tema']
 const EXAMPLES = ['GTA 6', 'Mundial 2026', 'iPhone 18', 'Bad Bunny']

@@ -10,7 +10,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { project } from '../src/lib/mexicoGeo.js'
+import { project } from '../src/utils/geo/mexicoGeo.js'
 
 const [input] = process.argv.slice(2)
 if (!input) throw new Error('Uso: node scripts/build-mx-municipios.mjs <carpeta-geojson>')

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { fmtInt } from '../lib/format.js'
-import { project, stateBox } from '../lib/mexicoGeo.js'
-import { STATE_BY_CODE } from '../lib/states.js'
+import { fmtInt } from '../utils/format.js'
+import { project, stateBox } from '../utils/geo/mexicoGeo.js'
+import { STATE_BY_CODE } from '../utils/geo/states.js'
 import MexicoMap from './MexicoMap.jsx'
 import { Card, Help } from './ui.jsx'
 

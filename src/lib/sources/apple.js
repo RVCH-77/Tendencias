@@ -1,7 +1,7 @@
 // Listas públicas de Apple por país: canciones más escuchadas y podcasts más populares.
 // No traen reproducciones, solo el orden del ranking.
-import { api } from '../api.js'
-import { fetchedAt, fetchOk } from '../http.js'
+import { api } from '../../api/api.js'
+import { fetchedAt, fetchOk } from '../../api/http.js'
 
 const shape = (r) => ({
   title: r.name,

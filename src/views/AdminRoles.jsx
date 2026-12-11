@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useConfirm } from '../components/Dialog.jsx'
 import Icon from '../components/Icon.jsx'
 import { Flash } from '../components/ui.jsx'
-import * as admin from '../lib/admin.js'
+import * as admin from '../api/admin.js'
 
 // Pestaña "Roles": a la izquierda los roles, a la derecha el elegido con sus permisos. El rol de
 // sistema (admin) siempre tiene todos: solo se le cambia la descripción.

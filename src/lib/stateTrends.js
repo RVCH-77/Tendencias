@@ -1,8 +1,8 @@
 // Tendencias por estado: trae "Tendencias ahora" de Google para las 32 entidades y las
 // compara (qué temas comparten, cuáles son locales, en qué estados aparece cada uno).
-import { api } from './api.js'
-import { fetchOk } from './http.js'
-import { STATES } from './states.js'
+import { api } from '../api/api.js'
+import { fetchOk } from '../api/http.js'
+import { STATES } from '../utils/geo/states.js'
 import { parseTrendingRss } from './sources/googleTrends.js'
 import { topicKey } from './trendKeys.js'
 

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { regionFor, wikiLangLabel } from './countries.js'
-import { storesFor } from './shopping.js'
-import { subredditsFor } from './sources/reddit.js'
-import { buildProbes } from './suggest.js'
-import { fetchTopMovers } from './wikipedia.js'
+import { storesFor } from '../../lib/shopping.js'
+import { subredditsFor } from '../../lib/sources/reddit.js'
+import { buildProbes } from '../../lib/suggest.js'
+import { fetchTopMovers } from '../../lib/wikipedia.js'
 
 test('países: perfil de fuentes por país y ámbito mundial', () => {
   const mx = regionFor('MX')

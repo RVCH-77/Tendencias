@@ -1,10 +1,10 @@
 // "Tendencias ahora" de Google Trends: búsquedas que se dispararon en las últimas horas
 // en un país o un estado (geo=MX, geo=MX-JAL…), con tráfico aproximado y las notas de medios
 // que las explican. Llega como RSS a través del intermediario.
-import { api } from '../api.js'
-import { regionFor } from '../countries.js'
-import { fetchedAt, fetchOk } from '../http.js'
-import { safeUrl } from '../safeUrl.js'
+import { api } from '../../api/api.js'
+import { regionFor } from '../../utils/geo/countries.js'
+import { fetchedAt, fetchOk } from '../../api/http.js'
+import { safeUrl } from '../../utils/safeUrl.js'
 import { parseTraffic, topicKey } from '../trendKeys.js'
 import { mapLimit } from '../wikipedia.js'
 import { fetchTopStories } from './googleNews.js'

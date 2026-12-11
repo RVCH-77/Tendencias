@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useConfirm, usePrompt } from '../components/Dialog.jsx'
 import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
-import { matchesSearch, normalizeText } from '../lib/names.js'
-import { KINDS, deleteQuery, describe, markOpened, renameQuery, useSavedQueries } from '../lib/savedQueries.js'
-import { timeAgo } from '../lib/time.js'
+import { matchesSearch, normalizeText } from '../utils/names.js'
+import { KINDS, deleteQuery, describe, markOpened, renameQuery, useSavedQueries } from '../api/savedQueries.js'
+import { timeAgo } from '../utils/time.js'
 
 // "Mis consultas": los análisis que la persona guardó con "☆ Guardar". Al tocar uno se abre en su
 // pantalla con todo ya elegido y datos frescos (onOpen). Solo se muestran los tipos cuya pantalla

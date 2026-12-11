@@ -1,5 +1,5 @@
 import { AGE_GROUPS, SEXES, SOURCE } from '../lib/demographics.js'
-import { fmtInt, fmtPct } from '../lib/format.js'
+import { fmtInt, fmtPct } from '../utils/format.js'
 import Icon from './Icon.jsx'
 import { Card, Help } from './ui.jsx'
 

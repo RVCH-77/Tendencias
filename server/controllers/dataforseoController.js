@@ -5,7 +5,7 @@
 //   POST /api/dataforseo/volume               → volumen mensual real en lote para hasta 100 temas en país/estado/municipio
 //   POST /api/dataforseo/discover             → descubre qué es lo que más busca la gente en ese municipio/estado
 
-import { STATE_BY_CODE } from '../../src/lib/states.js'
+import { STATE_BY_CODE } from '../../src/utils/geo/states.js'
 import * as dataforseoService from '../services/dataforseoService.js'
 import * as usageService from '../services/usageService.js'
 import { badRequest } from '../utils/errors.js'

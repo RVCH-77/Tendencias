@@ -1,5 +1,5 @@
-import { diffDays, fromDate } from './dates.js'
-import { median } from './stats.js'
+import { diffDays, fromDate } from '../../utils/dates.js'
+import { median } from '../../lib/stats.js'
 
 // Parser CSV mínimo que respeta comillas ("+1,250%" es un solo campo).
 export function parseCsv(text) {

@@ -1,5 +1,5 @@
 // Hacker News (comunidad de tecnología) vía la API de búsqueda de Algolia: gratis y con CORS.
-import { fetchOk } from '../../http.js'
+import { fetchOk } from '../../../api/http.js'
 
 const API = 'https://hn.algolia.com/api/v1'
 const FIELDS = 'attributesToRetrieve=title,url,points,num_comments,created_at_i'

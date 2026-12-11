@@ -2,7 +2,7 @@
 // Datos diarios desde julio de 2015. Documentación:
 // https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/
 
-import { addDays, dateRange, today } from './dates.js'
+import { addDays, dateRange, today } from '../utils/dates.js'
 
 const REST = 'https://wikimedia.org/api/rest_v1/metrics/pageviews'
 

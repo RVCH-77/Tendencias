@@ -1,4 +1,4 @@
-import { PERIODS } from '../lib/periods.js'
+import { PERIODS } from '../utils/periods.js'
 import Icon from './Icon.jsx'
 import { Segmented } from './ui.jsx'
 

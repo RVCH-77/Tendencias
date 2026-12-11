@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import Sparkline from '../components/Sparkline.jsx'
 import { Card, Help, Segmented } from '../components/ui.jsx'
-import { downloadCsv } from '../lib/csv.js'
-import { addDays, today } from '../lib/dates.js'
-import { fmtDate, fmtDec, fmtInt, fmtRatio } from '../lib/format.js'
+import { downloadCsv } from '../features/reports/csv.js'
+import { addDays, today } from '../utils/dates.js'
+import { fmtDate, fmtDec, fmtInt, fmtRatio } from '../utils/format.js'
 import { mad, median } from '../lib/stats.js'
 import { articleUrl, fetchPageviews, fetchTopMexico, mapLimit } from '../lib/wikipedia.js'
 

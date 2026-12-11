@@ -1,7 +1,7 @@
 // YouTube: videos más populares por país. Requiere una llave gratuita de la
 // YouTube Data API v3 en el archivo .env (ver .env.example). Sin llave, la tarjeta
 // muestra cómo conectarla.
-import { fetchOk } from '../http.js'
+import { fetchOk } from '../../api/http.js'
 
 const KEY = import.meta.env.VITE_YOUTUBE_API_KEY
 export const youtubeEnabled = Boolean(KEY)

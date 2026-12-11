@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import AuthLayout, { PasswordInput } from '../components/AuthLayout.jsx'
-import { authConfig, login } from '../lib/auth.js'
+import { authConfig, login } from '../api/auth.js'
 
 export default function LoginView({ onLogin, notice }) {
   const [identifier, setIdentifier] = useState('') // usuario o correo

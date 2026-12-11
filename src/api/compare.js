@@ -5,7 +5,7 @@ import { api } from './api.js'
 import { SESSION_EXPIRED } from './auth.js'
 import { USAGE_CHANGED, usageStatus } from './usage.js'
 
-export { COMPARE_PERIODS, DEFAULT_COMPARE_PERIOD, comparePeriod, MAX_TERMS, TERM_MAX } from './comparePeriods.js'
+export { COMPARE_PERIODS, DEFAULT_COMPARE_PERIOD, comparePeriod, MAX_TERMS, TERM_MAX } from '../lib/comparePeriods.js'
 
 // → { terms, period, step, geo, timeline: [{ at, values, partial? }], averages, states, statesMode,
 //     hasData, sparse, updatedAt, stale? }   stale: Google no respondió y es el último resultado guardado

@@ -4,8 +4,8 @@ import { PasswordInput } from '../components/AuthLayout.jsx'
 import { Drawer, useConfirm } from '../components/Dialog.jsx'
 import Icon from '../components/Icon.jsx'
 import { Flash } from '../components/ui.jsx'
-import * as admin from '../lib/admin.js'
-import { matchesSearch, normalizeText, suggestUsername } from '../lib/names.js'
+import * as admin from '../api/admin.js'
+import { matchesSearch, normalizeText, suggestUsername } from '../utils/names.js'
 
 // Pestaña "Usuarios": barra (buscador, filtros por estado, nuevo), tabla de alto fijo con
 // páginas y un panel lateral para crear o editar (se abre al tocar la fila).

@@ -3,8 +3,8 @@
 // Es un endpoint no oficial: úsalo con pocas consultas y solo para aprender.
 // Pasa por el proxy de Vite (/api/suggest) porque Google no permite CORS.
 
-import { api } from './api.js'
-import { fetchOk } from './http.js'
+import { api } from '../api/api.js'
+import { fetchOk } from '../api/http.js'
 
 const QUESTIONS = {
   es: ['qué', 'cuándo', 'cómo', 'cuánto', 'dónde', 'por qué', 'cuál', 'quién'],

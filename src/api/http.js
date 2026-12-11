@@ -30,7 +30,7 @@ export async function fetchOk(url, { signal, source = 'La fuente' } = {}) {
   // lugar llega la página HTML de la app, el servidor que está corriendo no lo tiene
   // (servidor viejo, o la app se abrió sin `npm run dev`).
   if (url.includes('/api/') && (res.headers.get('content-type') ?? '').includes('text/html')) {
-    throw new Error('El servidor no tiene activo el intermediario de datos. Detén el servidor (Ctrl+C) y vuelve a correr "npm run dev".')
+    throw new Error('El servidor no tiene activo el intermediario de datos. Detén el servidor (Ctrl+C) y vuelve a correr "pnpm run dev".')
   }
   return res
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CATEGORIES, categoryLabel, classifyTopic } from '../lib/categories.js'
-import { setTopicCategory } from '../lib/categoryApi.js'
+import { setTopicCategory } from '../api/categoryApi.js'
 import Icon from './Icon.jsx'
 
 /**

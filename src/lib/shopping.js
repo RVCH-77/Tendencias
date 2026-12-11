@@ -1,7 +1,7 @@
 // "Lo que México busca comprar": se pregunta al autocompletado de Google México por frases
 // con intención de compra ("cuánto cuesta el…", "dónde comprar…") y se agrupan los productos
 // que aparecen. No da volúmenes: el puntaje refleja qué tan arriba sale cada sugerencia.
-import { MEXICO } from './regions.js'
+import { MEXICO } from '../utils/geo/regions.js'
 import { normalize, suggest } from './suggest.js'
 
 export const PRODUCT_PROBES = [

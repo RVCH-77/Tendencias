@@ -1,4 +1,4 @@
-import { deleteQuery, saveQuery, sameQuery, suggestName, useSavedQueries } from '../lib/savedQueries.js'
+import { deleteQuery, saveQuery, sameQuery, suggestName, useSavedQueries } from '../api/savedQueries.js'
 import { useConfirm, usePrompt } from './Dialog.jsx'
 import Icon from './Icon.jsx'
 

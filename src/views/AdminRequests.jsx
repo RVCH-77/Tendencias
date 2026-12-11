@@ -3,7 +3,7 @@ import { LicenseFields, dayLabel, isSystemRole, roleOptions } from '../component
 import { useConfirm } from '../components/Dialog.jsx'
 import Icon from '../components/Icon.jsx'
 import { Flash } from '../components/ui.jsx'
-import * as admin from '../lib/admin.js'
+import * as admin from '../api/admin.js'
 import { Avatar, ago } from './AdminUsers.jsx'
 
 // Pestaña "Solicitudes": las cuentas pedidas desde "Solicitar una cuenta". Cada una se aprueba

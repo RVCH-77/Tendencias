@@ -1,5 +1,5 @@
 // Tendencias de Bluesky (API pública, sin cuenta y con CORS).
-import { fetchOk } from '../../http.js'
+import { fetchOk } from '../../../api/http.js'
 
 const CATEGORIES = {
   politics: 'Política',

@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
 import { SESSION_EXPIRED } from './auth.js'
-import { categoryOf } from './categories.js'
+import { categoryOf } from '../lib/categories.js'
 import { fetchOk } from './http.js'
-import { topicKey } from './trendKeys.js'
+import { topicKey } from '../lib/trendKeys.js'
 
 // → { period, step, buckets, recentFrom, prevKnown, hours, total, categories } (ver trendHistoryService)
 export async function fetchCategoriesHistory(period, signal) {

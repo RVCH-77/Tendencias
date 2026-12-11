@@ -22,8 +22,8 @@ import {
   normLocKey,
   STATE_DFS_NAME,
   stateCentroid,
-} from '../../src/lib/mxLocations.js'
-import { STATE_BY_CODE, STATES } from '../../src/lib/states.js'
+} from '../../src/utils/geo/mxLocations.js'
+import { STATE_BY_CODE, STATES } from '../../src/utils/geo/states.js'
 import { config } from '../config/index.js'
 import { AppError, badRequest } from '../utils/errors.js'
 
@@ -535,7 +535,7 @@ export const DEFAULT_STATE_TREND_SEEDS = ['noticias', 'empleo', 'clima', 'tramit
 
 // Tendencias y volumen real para México o un estado usando DataForSEO (sin depender de Google Trends RSS).
 // Reutiliza discoverLocalKeywords (caché 24 h en servidor) con semillas amplias para cuidar el saldo.
-export async function getStateTrendsDfs({ stateCode = null, seeds = DEFAULT_STATE_TREND_SEEDS, limit = 30 } = {}, now = Date.now()) {
+export async function getStateTrendsDfs({ stateCode = null, seeds = DEFAULT_STATE_TREND_SEEDS, limit = 150 } = {}, now = Date.now()) {
   const targetState = stateCode && stateCode !== 'MX' ? stateCode : null
   if (targetState && !STATE_BY_CODE[targetState]) throw badRequest('Estado no válido')
 

@@ -1,9 +1,9 @@
 // Google Noticias (RSS vía intermediario): portada del día y búsqueda por tema, en la edición
 // del país elegido (lib/countries.js → regionFor). Sin región, México.
-import { api } from '../api.js'
-import { regionFor } from '../countries.js'
-import { safeUrl } from '../safeUrl.js'
-import { fetchedAt, fetchOk } from '../http.js'
+import { api } from '../../api/api.js'
+import { regionFor } from '../../utils/geo/countries.js'
+import { safeUrl } from '../../utils/safeUrl.js'
+import { fetchedAt, fetchOk } from '../../api/http.js'
 import { mapLimit } from '../wikipedia.js'
 
 const MX = regionFor('MX')

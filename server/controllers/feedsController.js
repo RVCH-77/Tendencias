@@ -2,7 +2,7 @@
 // con las cabeceras que usa la página para saber de cuándo es (lib/http.js → fetchedAt).
 
 import { readFileSync } from 'node:fs'
-import { STATES } from '../../src/lib/states.js'
+import { STATES } from '../../src/utils/geo/states.js'
 import { getFeed } from '../services/feedsService.js'
 import { sendJson } from '../utils/http.js'
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { downloadXlsx, fileSlug } from '../lib/xlsx.js'
+import { downloadXlsx, fileSlug } from '../features/reports/xlsx.js'
 import Icon from './Icon.jsx'
 
 // Reporte en PDF (alcance 2.9): se imprime la pantalla tal como se ve, con un encabezado de

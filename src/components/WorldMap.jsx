@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { COUNTRIES, PATHS, VIEWBOX } from '../lib/worldMap.js'
+import { COUNTRIES, PATHS, VIEWBOX } from '../utils/geo/worldMap.js'
 
 export const COUNTRY_BY_CODE = Object.fromEntries(COUNTRIES.map((c) => [c.code, c]))
 

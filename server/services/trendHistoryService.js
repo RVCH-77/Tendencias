@@ -15,8 +15,8 @@
 
 import { CATEGORIES } from '../../src/lib/categories.js'
 import { classifyMomentum, MOMENTUM_ORDER, MOMENTUM_WINDOWS } from '../../src/lib/momentum.js'
-import { STATES } from '../../src/lib/states.js'
-import { safeUrl } from '../../src/lib/safeUrl.js'
+import { STATES } from '../../src/utils/geo/states.js'
+import { safeUrl } from '../../src/utils/safeUrl.js'
 import { parseTraffic, topicKey } from '../../src/lib/trendKeys.js'
 import { config } from '../config/index.js'
 import * as Trend from '../models/trendModel.js'

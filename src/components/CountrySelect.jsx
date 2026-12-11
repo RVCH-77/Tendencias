@@ -1,4 +1,4 @@
-import { COUNTRIES } from '../lib/worldMap.js'
+import { COUNTRIES } from '../utils/geo/worldMap.js'
 
 const OTHER_COUNTRIES = COUNTRIES.filter((c) => c.code !== 'MX')
 

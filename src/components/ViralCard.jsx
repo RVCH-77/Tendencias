@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { NETWORK_ICONS } from '../lib/sources/index.js'
 import { NETWORKS } from '../lib/sources/socialNews.js'
-import { timeAgo } from '../lib/time.js'
+import { timeAgo } from '../utils/time.js'
 import RankList from './RankList.jsx'
 import SourceCard from './SourceCard.jsx'
 

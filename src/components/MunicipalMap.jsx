@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { fmtInt, titleCase } from '../lib/format.js'
-import { citiesByMunicipality } from '../lib/munGeo.js'
-import { STATE_BY_CODE } from '../lib/states.js'
+import { fmtInt, titleCase } from '../utils/format.js'
+import { citiesByMunicipality } from '../utils/geo/munGeo.js'
+import { STATE_BY_CODE } from '../utils/geo/states.js'
 
 // Submapa municipal: contornos de todos los municipios del estado (public/geo/mx-mun/<MX-XXX>.json,
 // generado por scripts/build-mx-municipios.mjs con límites del INEGI), en el mismo sistema de

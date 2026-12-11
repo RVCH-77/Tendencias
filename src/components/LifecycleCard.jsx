@@ -1,4 +1,4 @@
-import { fmtDate, fmtInt, fmtPct, fmtRatio } from '../lib/format.js'
+import { fmtDate, fmtInt, fmtPct, fmtRatio } from '../utils/format.js'
 import { STAGES } from '../lib/lifecycle.js'
 import Icon from './Icon.jsx'
 import { Card, Help } from './ui.jsx'

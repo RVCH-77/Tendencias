@@ -10,8 +10,8 @@ import { getFeed } from '../services/feedsService.js'
 import { createFailureCounter, createLimiter } from '../utils/rateLimit.js'
 import { emailProblem, isEmail, normalize, USERNAME_RE } from '../utils/identity.js'
 import { clientIp, readCookie, readJson } from '../utils/http.js'
-import { safeUrl } from '../../src/lib/safeUrl.js'
-import { toCsv } from '../../src/lib/csv.js'
+import { safeUrl } from '../../src/utils/safeUrl.js'
+import { toCsv } from '../../src/features/reports/csv.js'
 import { hashPassword, needsRehash, passwordProblem, verifyPassword } from '../utils/password.js'
 import { codeMatches, generateCode, hashCode, normalizeCode } from '../utils/recoveryCode.js'
 import { checkRequestBudget, isSearchRoute, normalizeSubject } from '../services/usageService.js'
@@ -399,8 +399,8 @@ test('comparar: por ciudad (dentro de un estado)', () => {
 
 // ---------------------------------------------------------------- Fase 3: DataForSEO municipal
 test('dataforseo: catálogo municipal cubre los 32 estados y sanea palabras clave para Google Ads', async () => {
-  const { STATES } = await import('../../src/lib/states.js')
-  const { BUILTIN_MUNICIPALITIES, findCityCoords, matchStateCode, mergeMunicipalities, STATE_DFS_NAME } = await import('../../src/lib/mxLocations.js')
+  const { STATES } = await import('../../src/utils/geo/states.js')
+  const { BUILTIN_MUNICIPALITIES, findCityCoords, matchStateCode, mergeMunicipalities, STATE_DFS_NAME } = await import('../../src/utils/geo/mxLocations.js')
   const { cleanAdsKeyword } = await import('../services/dataforseoService.js')
 
   for (const st of STATES) {

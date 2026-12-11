@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { lifecycle } from './lifecycle.js'
 import { classifyMomentum } from './momentum.js'
-import { buildXlsx, colName, crc32, fileSlug, sheetNames } from './xlsx.js'
+import { buildXlsx, colName, crc32, fileSlug, sheetNames } from '../features/reports/xlsx.js'
 
 const dates = (n) => Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10))
 // Serie con ruido leve alrededor de 100 (determinista).
@@ -166,7 +166,7 @@ test('hashtags: forma de hashtag, extracción y enlaces', () => {
 })
 
 // ---------------------------------------------------------------- Fase 3: por ciudad
-import { project, stateAt, stateBox } from './mexicoGeo.js'
+import { project, stateAt, stateBox } from '../utils/geo/mexicoGeo.js'
 
 test('mapa: las ciudades caen en su estado y el recuadro encuadra al estado', () => {
   const CITIES = [
@@ -189,7 +189,7 @@ test('mapa: las ciudades caen en su estado y el recuadro encuadra al estado', ()
 // ---------------------------------------------------------------- Fase 4: perfil estimado (ENDUTIH)
 import { AGE_GROUPS, BASELINE, CATEGORY_ACTIVITY, estimateProfile } from './demographics.js'
 import { ACTIVITIES, RATES, SOURCE, USERS } from './demographicsData.js'
-import { STATES } from './states.js'
+import { STATES } from '../utils/geo/states.js'
 
 test('perfil estimado: datos de la ENDUTIH completos y coherentes', () => {
   assert.deepEqual(Object.keys(USERS).sort(), STATES.map((s) => s.code).sort())
@@ -223,7 +223,7 @@ test('perfil estimado: categoría y estados cambian el perfil', () => {
 
 // ---------------------------------------------------------------- Fase 5: submapa municipal
 import { readFileSync } from 'node:fs'
-import { citiesByMunicipality } from './munGeo.js'
+import { citiesByMunicipality } from '../utils/geo/munGeo.js'
 
 test('submapa municipal: 32 archivos generados y las ciudades caen en su municipio', () => {
   for (const s of STATES) {

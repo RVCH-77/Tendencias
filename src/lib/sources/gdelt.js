@@ -1,7 +1,7 @@
 // GDELT Project DOC 2.0 (100% gratis, sin clave): cobertura de noticias y eventos en tiempo real.
-import { api } from '../api.js'
-import { fetchOk } from '../http.js'
-import { safeUrl } from '../safeUrl.js'
+import { api } from '../../api/api.js'
+import { fetchOk } from '../../api/http.js'
+import { safeUrl } from '../../utils/safeUrl.js'
 
 export async function fetchGdeltArticles(keyword, { lang = 'spanish', country = 'MX', max = 12 } = {}, signal) {
   const q = String(keyword ?? '').trim()

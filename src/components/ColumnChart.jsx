@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { fmtCompact, fmtInt } from '../lib/format.js'
+import { fmtCompact, fmtInt } from '../utils/format.js'
 
 function ColumnTooltip({ active, payload, unit }) {
   if (!active || !payload?.length) return null

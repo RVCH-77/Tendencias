@@ -17,7 +17,7 @@
 
 import { COMPARE_PERIODS, comparePeriod, MAX_TERMS, TERM_MAX } from '../../src/lib/comparePeriods.js'
 import { isGtCategory } from '../../src/lib/categories.js'
-import { STATE_BY_CODE } from '../../src/lib/states.js'
+import { STATE_BY_CODE } from '../../src/utils/geo/states.js'
 import { config } from '../config/index.js'
 import { AppError, badRequest } from '../utils/errors.js'
 import * as dataforseoService from './dataforseoService.js'

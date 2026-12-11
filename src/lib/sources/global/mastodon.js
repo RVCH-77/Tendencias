@@ -1,6 +1,6 @@
 // Hashtags de Mastodon (mastodon.social). Cada hashtag trae su historial de 7 días:
 // cuántas veces se usó y cuántas cuentas distintas lo usaron.
-import { fetchOk } from '../../http.js'
+import { fetchOk } from '../../../api/http.js'
 
 const INSTANCE = 'https://mastodon.social'
 

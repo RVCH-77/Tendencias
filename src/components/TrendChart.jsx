@@ -1,6 +1,6 @@
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { diffDays } from '../lib/dates.js'
-import { fmtAxisDate, fmtCompact, fmtDate } from '../lib/format.js'
+import { diffDays } from '../utils/dates.js'
+import { fmtAxisDate, fmtCompact, fmtDate } from '../utils/format.js'
 
 function ChartTooltip({ active, payload, label, series, granularity, format, markers }) {
   if (!active || !payload?.length) return null

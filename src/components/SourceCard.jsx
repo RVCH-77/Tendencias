@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SOURCES } from '../lib/sources/index.js'
-import { timeAgo } from '../lib/time.js'
+import { timeAgo } from '../utils/time.js'
 import Icon, { SourceIcon } from './Icon.jsx'
 import { Tip } from './ui.jsx'
 

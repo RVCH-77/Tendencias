@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { categoryLabel } from '../lib/categories.js'
 import { SOURCES } from '../lib/sources/index.js'
 import { STATUS } from '../lib/summary.js'
-import { timeAgo } from '../lib/time.js'
+import { timeAgo } from '../utils/time.js'
 import Icon, { SourceDot } from './Icon.jsx'
 import { Segmented, Tip } from './ui.jsx'
 

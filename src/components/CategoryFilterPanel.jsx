@@ -1,5 +1,5 @@
 import { CATEGORIES } from '../lib/categories.js'
-import { fmtInt } from '../lib/format.js'
+import { fmtInt } from '../utils/format.js'
 import Icon from './Icon.jsx'
 
 // Agrupa una lista de temas/búsquedas en TODAS las categorías del catálogo (incluidas las que

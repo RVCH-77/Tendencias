@@ -1,8 +1,8 @@
 // Reddit vía sus feeds RSS públicos (la API JSON bloquea consultas sin cuenta).
 // Sin cuenta Reddit permite ~1 consulta por minuto: el intermediario guarda 10 min en caché.
-import { api } from '../api.js'
-import { safeUrl } from '../safeUrl.js'
-import { fetchedAt, fetchOk } from '../http.js'
+import { api } from '../../api/api.js'
+import { safeUrl } from '../../utils/safeUrl.js'
+import { fetchedAt, fetchOk } from '../../api/http.js'
 
 export const SUBREDDITS = [
   { id: 'popular', label: 'Popular en México' },

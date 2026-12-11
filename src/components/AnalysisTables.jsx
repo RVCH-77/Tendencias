@@ -1,6 +1,6 @@
 import { RECENT_WINDOW } from '../lib/analysis.js'
-import { addDays } from '../lib/dates.js'
-import { fmtCompact, fmtDate, fmtDec, fmtInt, fmtPct, fmtRatio, PERIOD_NAMES } from '../lib/format.js'
+import { addDays } from '../utils/dates.js'
+import { fmtCompact, fmtDate, fmtDec, fmtInt, fmtPct, fmtRatio, PERIOD_NAMES } from '../utils/format.js'
 import { Delta, Help } from './ui.jsx'
 
 function SeriesCell({ color, label }) {

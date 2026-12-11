@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import AuthLayout, { PasswordInput } from '../components/AuthLayout.jsx'
 import Icon from '../components/Icon.jsx'
-import { newRecoveryCode } from '../lib/auth.js'
+import { newRecoveryCode } from '../api/auth.js'
 
 // Muestra un código de recuperación para que el usuario lo guarde. Casos:
 //   · Recién inició sesión y no tenía código: llega ya generado (initialCode); no se puede saltar.

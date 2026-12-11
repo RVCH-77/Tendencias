@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { REQUESTS_CHANGED, countRequests } from '../lib/admin.js'
+import { REQUESTS_CHANGED, countRequests } from '../api/admin.js'
 
 // Cuántas solicitudes de cuenta esperan revisión (el número junto a "Administración" y en la
 // pestaña Solicitudes). Se actualiza al revisar una y cada 2 minutos. `enabled`: solo si el rol
