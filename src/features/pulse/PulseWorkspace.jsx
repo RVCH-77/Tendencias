@@ -10,11 +10,13 @@ import {
 import { PRIORITY_PLATFORMS } from '../search/index.js'
 import ReportModal from '../reports/ReportModal.jsx'
 import PulseView from '../../views/PulseView.jsx'
+import PulseCategoriesPanel from './PulseCategoriesPanel.jsx'
 
 export default function PulseWorkspace({ period, setPeriod, country, setCountry, onAnalyze }) {
   const filters = useFiltersStore()
   const [reportOpen, setReportOpen] = useState(false)
   const [alertsEnabled, setAlertsEnabled] = useState(true)
+  const [liveAlerts, setLiveAlerts] = useState([])
   const [states, setStates] = useState(() => getStatesForCountry(filters.country))
 
   useEffect(() => {
@@ -143,15 +145,19 @@ export default function PulseWorkspace({ period, setPeriod, country, setCountry,
         <div className="ws-alerts-strip">
           <div>
             <strong>Alertas por influencia de categoría:</strong>{' '}
-            {alertsEnabled
-              ? 'Activas — monitorea cambios de categoría líder y picos de crecimiento ≥ 50%.'
-              : 'Pausadas.'}
+            {!alertsEnabled
+              ? 'Pausadas.'
+              : liveAlerts.length > 0
+                ? liveAlerts.map((a) => `${a.title} (${a.detail})`).join(' · ')
+                : 'Activas — sin cambios bruscos de liderazgo ni picos ≥ 50% en este corte.'}
           </div>
           <button type="button" className="topbar-btn" onClick={() => setAlertsEnabled((v) => !v)}>
             {alertsEnabled ? 'Pausar alertas' : 'Activar alertas'}
           </button>
         </div>
       </section>
+
+      <PulseCategoriesPanel period={period} onAlertsChange={setLiveAlerts} />
 
       <PulseView period={period} setPeriod={setPeriod} country={country} setCountry={handleCountry} onAnalyze={onAnalyze} />
 

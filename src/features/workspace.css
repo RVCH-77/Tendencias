@@ -500,6 +500,13 @@
   }
 }
 
+.ws-categories-wrap {
+  margin: 0 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 @media (max-width: 640px) {
   .topbar {
     padding: 10px 14px;
@@ -510,5 +517,8 @@
   .ws-card {
     margin: 12px 14px;
     padding: 14px;
+  }
+  .ws-categories-wrap {
+    margin: 0 14px 12px;
   }
 }

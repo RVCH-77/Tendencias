@@ -23,8 +23,25 @@ import { fileSlug } from '../features/reports/xlsx.js'
 // servidor guarda cada hora), agrupadas por categoría. Se comparan entre sí en el tiempo, contra
 // el periodo anterior y por estado; de cada una se ven sus temas y su movimiento.
 
-const COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)']
-const MAX_COMPARE = 5
+const COLORS = [
+  'var(--series-1)',
+  'var(--series-2)',
+  'var(--series-3)',
+  'var(--series-4)',
+  'var(--series-5)',
+  'var(--series-6)',
+  'var(--series-7)',
+  'var(--series-8)',
+  '#a855f7',
+  '#22d3ee',
+  '#84cc16',
+  '#fb923c',
+  '#e879f9',
+  '#facc15',
+  '#34d399',
+  '#60a5fa',
+  '#f43f5e',
+]
 const PREV_TEXT = { dia: 'las 24 horas anteriores', semana: 'la semana anterior', mes: 'el mes anterior' }
 const HELP =
   'Cada tema que fue tendencia en Google (en algún estado) se clasifica en una categoría por palabras clave; quien tiene permiso puede corregirla. ' +
@@ -73,9 +90,10 @@ export default function CategoriesView({ period, setPeriod, canEdit, onAnalyze }
       return row
     })
   }, [data, chosen.join(','), mode]) // eslint-disable-line react-hooks/exhaustive-deps
-  const series = chosen.map((id, i) => ({ key: id, label: categoryLabel(id), color: COLORS[i] }))
+  const colorFor = (i) => COLORS[i % COLORS.length]
+  const series = chosen.map((id, i) => ({ key: id, label: categoryLabel(id), color: colorFor(i) }))
   const toggle = (id) => {
-    const list = chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id].slice(-MAX_COMPARE)
+    const list = chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]
     setPicked(list)
   }
 
@@ -192,14 +210,26 @@ export default function CategoriesView({ period, setPeriod, canEdit, onAnalyze }
 
           <Card
             title="Comparar categorías"
-            
-            actions={<Segmented options={MODES} value={mode} onChange={setMode} />}
+            actions={
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="topbar-btn" onClick={() => setPicked(cats.map((c) => c.id))}>
+                  Todas ({cats.length})
+                </button>
+                <button type="button" className="topbar-btn" onClick={() => setPicked(cats.slice(0, 4).map((c) => c.id))}>
+                  Top 4
+                </button>
+                <button type="button" className="topbar-btn" onClick={() => setPicked([])}>
+                  Limpiar
+                </button>
+                <Segmented options={MODES} value={mode} onChange={setMode} />
+              </div>
+            }
           >
             <div className="cat-chips" role="group" aria-label="Categorías en la gráfica">
               {cats.map((c) => {
                 const i = chosen.indexOf(c.id)
                 return (
-                  <button key={c.id} type="button" className="chip cat-chip" aria-pressed={i >= 0} onClick={() => toggle(c.id)} style={i >= 0 ? { '--chip': COLORS[i] } : undefined}>
+                  <button key={c.id} type="button" className="chip cat-chip" aria-pressed={i >= 0} onClick={() => toggle(c.id)} style={i >= 0 ? { '--chip': colorFor(i) } : undefined}>
                     {i >= 0 && <i className="cat-dot" />}
                     {categoryLabel(c.id)}
                   </button>
