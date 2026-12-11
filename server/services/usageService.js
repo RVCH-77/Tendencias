@@ -71,7 +71,7 @@ export const countsToday = (now = Date.now()) => Usage.countsForDay(mxDay(now))
 // En memoria (se reinicia con el servidor; es un freno, no la cuenta oficial).
 const requests = new Map() // `${userId}|${día}` → peticiones de búsqueda
 
-const SEARCH_ROUTES = [/^\/api\/suggest(\?|$)/, /^\/api\/gnews\/search(\?|$)/, /^\/api\/reddit\/.*search\.rss(\?|$)/]
+const SEARCH_ROUTES = [/^\/api\/suggest(\?|$)/, /^\/api\/gnews\/search(\?|$)/]
 export const isSearchRoute = (url) => SEARCH_ROUTES.some((re) => re.test(url))
 
 export function checkRequestBudget(account, now = Date.now()) {

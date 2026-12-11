@@ -1,8 +1,5 @@
 import { lazy } from 'react'
 
-// El Laboratorio (estadística a fondo) está oculto por ahora. Para mostrarlo: true.
-export const SHOW_LAB = false
-
 // Cada pantalla se descarga bajo demanda (code splitting) y se precarga en segundo plano
 // según los permisos del usuario.
 export const VIEWS = {
@@ -13,7 +10,6 @@ export const VIEWS = {
   busquedas: () => import('../views/SearchesView.jsx'),
   comparar: () => import('../views/CompareView.jsx'),
   categorias: () => import('../views/CategoriesView.jsx'),
-  lab: () => import('../views/LabView.jsx'),
   consultas: () => import('../views/SavedView.jsx'),
   admin: () => import('../views/AdminView.jsx'),
 }
@@ -39,7 +35,6 @@ export const NAV = [
   { id: 'busquedas', path: '/busquedas', group: 'explorar', label: 'Qué busca la gente', short: 'Búsquedas', icon: 'search', permission: 'busquedas.ver' },
   { id: 'comparar', path: '/comparar', group: 'explorar', label: 'Comparar términos', short: 'Comparar', icon: 'compare', permission: 'comparar.ver' },
   { id: 'categorias', path: '/categorias', group: 'explorar', label: 'Categorías', short: 'Categorías', icon: 'layers', permission: 'categorias.ver' },
-  SHOW_LAB && { id: 'lab', path: '/lab', group: 'explorar', label: 'Laboratorio', short: 'Lab', icon: 'flask', permission: 'lab.ver' },
   {
     id: 'consultas',
     path: '/consultas',
@@ -51,7 +46,7 @@ export const NAV = [
     also: ['tema.ver', 'busquedas.ver', 'estados.ver', 'comparar.ver'],
   },
   { id: 'admin', path: '/admin', group: 'espacio', label: 'Administración', short: 'Admin', icon: 'users', permission: ['usuarios.ver', 'roles.administrar'] },
-].filter(Boolean)
+]
 
 export const NAV_GROUPS = [
   { id: 'principal', label: 'Principal' },

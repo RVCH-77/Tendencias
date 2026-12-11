@@ -33,14 +33,6 @@ const SOURCES = [
     ttl: 60 * MINUTE,
   },
   {
-    prefix: '/api/reddit',
-    target: 'https://www.reddit.com',
-    keepPath: true,
-    allow: /^\/(r\/[\w+]+\/(?:(?:hot|new|top)\/)?\.rss|r\/[\w+]+\/search\.rss|search\.rss)(\?|$)/,
-    ttl: 10 * MINUTE,
-    minInterval: 61_000,
-  },
-  {
     prefix: '/api/gdelt',
     target: 'https://api.gdeltproject.org/api/v2/doc/doc',
     allow: /^\?query=[^&]+(&mode=(ArtList|TimelineVolInfo))?(&maxrecords=\d{1,2})?(&timespan=\w+)?&format=json$/,
@@ -123,7 +115,7 @@ async function fetchFresh(route, url, hit, now) {
     upstream = await fetch(url, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT),
       headers: {
-        'User-Agent': route.prefix === '/api/reddit' ? 'web:tendencias-demo:v0.2 (proyecto de aprendizaje)' : BROWSER_UA,
+        'User-Agent': BROWSER_UA,
         'Accept-Language': 'es-MX,es;q=0.9,en;q=0.8',
       },
     })
@@ -135,8 +127,7 @@ async function fetchFresh(route, url, hit, now) {
     throw new AppError(502, e.name === 'TimeoutError' ? 'La fuente tardó demasiado en responder' : e.message)
   }
   if (upstream.status === 429) {
-    const defaultWait = route.prefix === '/api/reddit' ? 60 : 8
-    const retryAfter = Number(upstream.headers.get('x-ratelimit-reset') ?? upstream.headers.get('retry-after') ?? defaultWait)
+    const retryAfter = Number(upstream.headers.get('x-ratelimit-reset') ?? upstream.headers.get('retry-after') ?? 8)
     nextAllowed.set(route.prefix, now + retryAfter * 1000)
     if (hit) return { entry: hit, state: 'STALE' }
     throw rateLimited(retryAfter)

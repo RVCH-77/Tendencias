@@ -6,7 +6,7 @@ import { regionFor } from '../../utils/geo/countries.js'
 import { fetchedAt, fetchOk } from '../../api/http.js'
 import { safeUrl } from '../../utils/safeUrl.js'
 import { parseTraffic, topicKey } from '../trendKeys.js'
-import { mapLimit } from '../wikipedia.js'
+import { mapLimit } from '../../utils/async.js'
 import { fetchTopStories } from './googleNews.js'
 
 // parseTraffic vive en trendKeys.js (también lo usa el servidor); se reexporta aquí.

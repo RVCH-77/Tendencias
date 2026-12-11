@@ -12,7 +12,6 @@ import { parseTraffic } from './sources/googleTrends.js'
 import { rankShopping, rankStoreProducts, storeQuestions } from './shopping.js'
 import { NETWORKS, rankViral } from './sources/socialNews.js'
 import { buildSummary } from './summary.js'
-import { fetchTopMovers } from './wikipedia.js'
 import { matchesSearch, normalizeText, suggestUsername } from '../utils/names.js'
 import { STATE_BY_CODE, STATES } from '../utils/geo/states.js'
 import { searchesLabel, titleCase } from '../utils/format.js'
@@ -194,32 +193,6 @@ test('resumen: elige temas con más fuentes y señal de crecimiento', () => {
   assert.ok(summary.some((s) => s.topic === 'Claudia Sheinbaum' && s.status === 'subiendo'))
   // "sheinbaum" es parte de "Claudia Sheinbaum": no se repite
   assert.equal(summary.filter((s) => /sheinbaum/i.test(s.topic)).length, 1)
-})
-
-test('wikipedia: busca el último día publicado y salta huecos', async () => {
-  // Simula Wikimedia: el 17 y el 16 aún no se publican, el 15 sí, el 14 es un hueco y el 13 sí.
-  const published = { '2026/10/15': 'Tema_A', '2026/10/13': 'Tema_B' }
-  const asked = []
-  const realFetch = globalThis.fetch
-  globalThis.fetch = async (url) => {
-    const day = url.match(/(\d{4}\/\d{2}\/\d{2})$/)[1]
-    asked.push(day)
-    if (!published[day]) return { status: 404, ok: false }
-    const articles = [{ article: published[day], project: 'es.wikipedia', views_ceil: day.endsWith('15') ? 300 : 100 }]
-    return { status: 200, ok: true, json: async () => ({ items: [{ articles }] }) }
-  }
-  try {
-    const r = await fetchTopMovers('2026-10-17')
-    assert.equal(r.day, '2026-10-15', 'usa el último día publicado')
-    assert.equal(r.prevDay, '2026-10-13', 'compara contra el anterior publicado, saltando el hueco')
-    assert.deepEqual(asked, ['2026/10/17', '2026/10/16', '2026/10/15', '2026/10/14', '2026/10/13'])
-    assert.equal(r.items[0].title, 'Tema A')
-
-    published['2026/10/15'] = published['2026/10/13'] = undefined
-    await assert.rejects(() => fetchTopMovers('2026-10-17'), /últimos 7 días/)
-  } finally {
-    globalThis.fetch = realFetch
-  }
 })
 
 test('estados: catálogo de las 32 entidades', () => {

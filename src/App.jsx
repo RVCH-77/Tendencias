@@ -8,13 +8,10 @@ import TopUtilityBar from './components/TopUtilityBar.jsx'
 import './features/workspace.css'
 import usePendingRequests from './hooks/usePendingRequests.js'
 import { COUNTRY_NAME } from './utils/geo/countries.js'
-import { MEXICO } from './utils/geo/regions.js'
-import { LAB_EXAMPLES as EXAMPLES } from './lib/labExamples.js'
 import {
   LAZY_VIEWS,
   NAV_GROUPS,
   PATH_BY_VIEW,
-  SHOW_LAB,
   VIEWS,
   resolveAllowedNav,
   resolveViewFromPath,
@@ -29,7 +26,6 @@ const {
   busquedas: SearchesView,
   comparar: CompareView,
   categorias: CategoriesView,
-  lab: LabView,
   consultas: SavedView,
   admin: AdminView,
 } = LAZY_VIEWS
@@ -81,16 +77,6 @@ export default function App({ user, onLogout, onNewRecoveryCode }) {
   const [statesStart, setStatesStart] = useState(null) // { state, compare, n }
   const [compareStart, setCompareStart] = useState(null) // { terms, period, geo, n }
 
-  // Estado del laboratorio (se conserva al cambiar de pantalla)
-  const [labSub, setLabSub] = useState('comparar')
-  const [project, setProjectState] = useState(MEXICO.wiki)
-  const [selected, setSelected] = useState([{ title: EXAMPLES[MEXICO.wiki][0], slot: 0 }])
-  const setProject = (p) => {
-    if (p === project) return
-    setProjectState(p)
-    setSelected([{ title: EXAMPLES[p][0], slot: 0 }])
-  }
-
   const go = (id) => {
     const target = PATH_BY_VIEW[id] ?? defaultPath
     if (location.pathname !== target) navigate(target)
@@ -122,12 +108,6 @@ export default function App({ user, onLogout, onNewRecoveryCode }) {
   const analyze = (t) => {
     setTopic(t)
     go('tema')
-  }
-  const openArticle = (title, articleProject = MEXICO.wiki) => {
-    setProjectState(articleProject)
-    setSelected([{ title, slot: 0 }])
-    setLabSub('comparar')
-    go('lab')
   }
 
   return (
@@ -264,7 +244,6 @@ export default function App({ user, onLogout, onNewRecoveryCode }) {
                       canSave={canSave}
                       canEditCategories={canEditCategories}
                       onCompare={allowed('comparar') ? compareTerm : undefined}
-                      onOpenLab={SHOW_LAB && allowed('lab') ? openArticle : undefined}
                     />
                   }
                 />
@@ -299,22 +278,6 @@ export default function App({ user, onLogout, onNewRecoveryCode }) {
               )}
               {allowed('consultas') && <Route path="/consultas" element={<SavedView user={user} onOpen={openSaved} />} />}
               {allowed('admin') && <Route path="/admin/*" element={<AdminView user={user} pending={pending} />} />}
-              {SHOW_LAB && allowed('lab') && (
-                <Route
-                  path="/lab"
-                  element={
-                    <LabView
-                      sub={labSub}
-                      setSub={setLabSub}
-                      project={project}
-                      setProject={setProject}
-                      selected={selected}
-                      setSelected={setSelected}
-                      openArticle={openArticle}
-                    />
-                  }
-                />
-              )}
               <Route path="*" element={<Navigate to={defaultPath} replace />} />
             </Routes>
           )}

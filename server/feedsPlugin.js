@@ -24,14 +24,6 @@ const ROUTES = [
     allow: /^\/(music|podcasts)\/[\w-]+\/\d+\/[\w-]+\.json$/,
     ttl: 60 * MINUTE,
   },
-  {
-    prefix: '/api/reddit',
-    target: 'https://www.reddit.com',
-    keepPath: true,
-    allow: /^\/(r\/[\w+]+\/(?:(?:hot|new|top)\/)?\.rss|r\/[\w+]+\/search\.rss|search\.rss)(\?|$)/,
-    ttl: 10 * MINUTE,
-    minInterval: 61_000,
-  },
 ]
 
 const cache = new Map() // url → { time, status, type, body }
@@ -74,7 +66,7 @@ export async function handle(req, res, next) {
   try {
     const upstream = await fetch(url, {
       headers: {
-        'User-Agent': route.prefix === '/api/reddit' ? 'web:tendencias-demo:v0.2 (proyecto de aprendizaje)' : BROWSER_UA,
+        'User-Agent': BROWSER_UA,
         'Accept-Language': 'es-MX,es;q=0.9,en;q=0.8',
       },
     })

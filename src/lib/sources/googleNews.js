@@ -4,7 +4,7 @@ import { api } from '../../api/api.js'
 import { regionFor } from '../../utils/geo/countries.js'
 import { safeUrl } from '../../utils/safeUrl.js'
 import { fetchedAt, fetchOk } from '../../api/http.js'
-import { mapLimit } from '../wikipedia.js'
+import { mapLimit } from '../../utils/async.js'
 
 const MX = regionFor('MX')
 

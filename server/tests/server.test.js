@@ -148,10 +148,8 @@ test('límite diario: temas iguales cuentan una vez; solo las búsquedas gastan 
   assert.equal(normalizeSubject('Canción'), normalizeSubject('cancion'))
   assert.ok(isSearchRoute('/api/suggest?q=gta'))
   assert.ok(isSearchRoute('/api/gnews/search?q=gta'))
-  assert.ok(isSearchRoute('/api/reddit/r/mexico+AskMexico/search.rss?q=gta'))
   assert.ok(!isSearchRoute('/api/gnews?hl=es'), 'portada de noticias (Pulso)')
   assert.ok(!isSearchRoute('/api/gtrends?geo=MX'), 'tendencias (Pulso, Por estado)')
-  assert.ok(!isSearchRoute('/api/reddit/r/mexico/top/.rss?t=day'))
   // Un admin (exempt) o una cuenta sin límite nunca se frenan.
   for (let i = 0; i < 2000; i++) checkRequestBudget({ id: 'admin', exempt: true, dailyLimit: 1 })
   const tight = { id: 'prueba-tope', exempt: false, dailyLimit: 1 }
