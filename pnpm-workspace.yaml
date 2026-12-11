@@ -1,0 +1,5 @@
+overrides:
+  '@azure/msal-node': '^7.1.2'
+
+allowBuilds:
+  msnodesqlv8: true

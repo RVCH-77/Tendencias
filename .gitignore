@@ -1,6 +1,7 @@
 # Dependencias y compilación
 node_modules/
 dist/
+package-lock.json
 
 # Variables de entorno locales y secretos
 .env

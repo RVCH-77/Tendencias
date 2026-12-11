@@ -3,12 +3,13 @@
   "private": true,
   "version": "0.2.0",
   "type": "module",
+  "packageManager": "pnpm@11.22.0",
   "scripts": {
     "dev": "vite",
     "dev:movil": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test \"src/lib/*.test.js\" \"server/tests/*.test.js\"",
+    "test": "node --test \"src/lib/*.test.js\" \"src/stores/*.test.js\" \"src/utils/**/*.test.js\" \"src/features/**/*.test.js\" \"server/tests/*.test.js\"",
     "api": "node server/apiServer.js",
     "db:init": "node server/db/migrate.js",
     "user": "node server/cli/users.js",
@@ -19,6 +20,7 @@
     "mysql2": "^3.24.6",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "react-router-dom": "^7.18.7",
     "recharts": "^3.10.1",
     "simple-icons": "^16.31.0"
   },
@@ -28,8 +30,5 @@
   },
   "optionalDependencies": {
     "msnodesqlv8": "^5.6.0"
-  },
-  "overrides": {
-    "@azure/msal-node": "^7.1.2"
   }
 }
