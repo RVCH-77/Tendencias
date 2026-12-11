@@ -92,33 +92,38 @@ export default function AuthLayout({ title, subtitle, children, onSubmit, wide =
                 ACTIVO
               </span>
             </div>
-            <svg className="auth-signal-svg" viewBox="0 0 432 64" preserveAspectRatio="none">
-              <line x1="0" y1="16" x2="432" y2="16" stroke="#1e2433" strokeWidth="1" />
-              <line x1="0" y1="36" x2="432" y2="36" stroke="#1e2433" strokeWidth="1" />
-              <line x1="0" y1="54" x2="432" y2="54" stroke="#1e2433" strokeWidth="1" />
+            <svg className="auth-signal-svg" viewBox="0 0 440 96" preserveAspectRatio="xMidYMid meet">
+              <line x1="0" y1="20" x2="440" y2="20" stroke="#1e2433" strokeWidth="1" />
+              <line x1="0" y1="48" x2="440" y2="48" stroke="#1e2433" strokeWidth="1" />
+              <line x1="0" y1="76" x2="440" y2="76" stroke="#1e2433" strokeWidth="1" />
               <polyline
                 className="auth-signal-base"
                 fill="none"
                 stroke="#334155"
                 strokeWidth="1.5"
-                points="0,48 45,44 90,46 135,38 180,41 225,35 270,39 315,31 360,34 420,28"
+                strokeLinejoin="round"
+                points="6,74 52,66 98,70 144,56 190,61 236,52 282,58 328,46 374,50 426,40"
               />
               <polyline
                 className="auth-signal-line"
                 fill="none"
                 stroke="#3b82f6"
-                strokeWidth="2"
-                points="0,50 45,42 90,45 135,28 180,32 225,18 270,24 315,12 360,17 420,8"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points="6,76 52,62 98,68 144,42 190,48 236,28 282,36 328,20 374,26 426,14"
               />
               <polyline
                 className="auth-signal-sweep"
                 fill="none"
                 stroke="#93c5fd"
-                strokeWidth="2.2"
-                points="0,50 45,42 90,45 135,28 180,32 225,18 270,24 315,12 360,17 420,8"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points="6,76 52,62 98,68 144,42 190,48 236,28 282,36 328,20 374,26 426,14"
               />
-              <circle className="auth-signal-ring" cx="420" cy="8" r="6" fill="none" stroke="#3b82f6" strokeWidth="1.2" />
-              <circle cx="420" cy="8" r="3.5" fill="#3b82f6" />
+              <circle className="auth-signal-ring" cx="426" cy="14" r="7" fill="none" stroke="#3b82f6" strokeWidth="1.4" />
+              <circle cx="426" cy="14" r="4" fill="#3b82f6" />
             </svg>
           </div>
 
