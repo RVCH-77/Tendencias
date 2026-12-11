@@ -1,33 +1,161 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
-import ParticleField from './ParticleField.jsx'
 import ThemeSwitch from './ThemeSwitch.jsx'
+import './authEditorial.css'
 
-// Marco común de las pantallas de cuenta (iniciar sesión, registro, recuperar…): fondo de
-// partículas, tarjeta translúcida, marca, título y subtítulo.
-export default function AuthLayout({ title, subtitle, children, onSubmit, wide = false }) {
-  const Card = onSubmit ? 'form' : 'div'
+const METRICS = [
+  { target: 32, prefix: '', label: 'Entidades MX', delay: 0 },
+  { target: 240, prefix: '+', label: 'Municipios', delay: 90 },
+  { target: 174, prefix: '', label: 'Países', delay: 180 },
+]
+
+function AnimatedMetric({ target, prefix = '', label, delay = 0 }) {
+  const [value, setValue] = useState(0)
+
+  useEffect(() => {
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      setValue(target)
+      return
+    }
+    let raf = 0
+    const duration = 900
+    const timer = setTimeout(() => {
+      const start = performance.now()
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / duration)
+        const eased = 1 - Math.pow(1 - t, 3)
+        setValue(Math.round(eased * target))
+        if (t < 1) raf = requestAnimationFrame(step)
+      }
+      raf = requestAnimationFrame(step)
+    }, delay)
+    return () => {
+      clearTimeout(timer)
+      cancelAnimationFrame(raf)
+    }
+  }, [delay, target])
+
   return (
-    <main className="login">
-      <ParticleField density={1.1} />
-      <div className="login-theme">
-        <ThemeSwitch />
-      </div>
-      <Card className={`login-card${wide ? ' login-card-wide' : ''}`} onSubmit={onSubmit} noValidate={onSubmit ? true : undefined}>
-        <div className="brand">
-          <span className="brand-mark">
-            <Icon name="trending" size={18} />
+    <div className="auth-metric">
+      <span className="auth-metric-val">
+        {prefix}
+        {value}
+      </span>
+      <span className="auth-metric-label">{label}</span>
+    </div>
+  )
+}
+
+// Marco editorial split-screen para las pantallas de cuenta (login, registro, recuperación…).
+export default function AuthLayout({ title, subtitle, children, onSubmit, wide = false }) {
+  const Panel = onSubmit ? 'form' : 'div'
+  return (
+    <main className="auth-split">
+      <section className="auth-brand-pane" aria-label="Información de Radar de Tendencias">
+        <header className="auth-nav">
+          <span className="auth-nav-id">
+            <span className="auth-status-dot" aria-hidden="true" />
+            RADAR — MONITOREO 01
           </span>
-          <span className="brand-name">
-            Radar <small>tendencias en México</small>
-          </span>
+          <span className="auth-nav-line" aria-hidden="true" />
+          <span className="auth-nav-status">ACCESO PRIVADO</span>
+        </header>
+
+        <div className="auth-hero-body">
+          <div className="auth-eyebrow">
+            <span className="auth-eyebrow-rule" aria-hidden="true" />
+            <span>Inteligencia de tendencias · México &amp; Global</span>
+          </div>
+
+          <div className="auth-headline-wrap">
+            <span className="auth-headline-back" aria-hidden="true">
+              RADAR
+              <span className="auth-headline-sub">TENDENCIAS</span>
+            </span>
+            <h1 className="auth-headline-front">
+              RADAR
+              <span className="auth-headline-sub">TENDENCIAS</span>
+            </h1>
+          </div>
+
+          <p className="auth-lead">
+            Monitoreo territorial en tiempo real, clasificación de categorías y reportes ejecutivos para equipos que
+            deciden con datos.
+          </p>
+
+          <div className="auth-signal-card" aria-hidden="true">
+            <div className="auth-signal-top">
+              <span>PULSO DE SEÑAL · 24H</span>
+              <span className="auth-signal-live">
+                <span className="auth-status-dot auth-status-dot--pulse" />
+                ACTIVO
+              </span>
+            </div>
+            <svg className="auth-signal-svg" viewBox="0 0 432 64" preserveAspectRatio="none">
+              <line x1="0" y1="16" x2="432" y2="16" stroke="#1e2433" strokeWidth="1" />
+              <line x1="0" y1="36" x2="432" y2="36" stroke="#1e2433" strokeWidth="1" />
+              <line x1="0" y1="54" x2="432" y2="54" stroke="#1e2433" strokeWidth="1" />
+              <polyline
+                className="auth-signal-base"
+                fill="none"
+                stroke="#334155"
+                strokeWidth="1.5"
+                points="0,48 45,44 90,46 135,38 180,41 225,35 270,39 315,31 360,34 420,28"
+              />
+              <polyline
+                className="auth-signal-line"
+                fill="none"
+                stroke="#3b82f6"
+                strokeWidth="2"
+                points="0,50 45,42 90,45 135,28 180,32 225,18 270,24 315,12 360,17 420,8"
+              />
+              <polyline
+                className="auth-signal-sweep"
+                fill="none"
+                stroke="#93c5fd"
+                strokeWidth="2.2"
+                points="0,50 45,42 90,45 135,28 180,32 225,18 270,24 315,12 360,17 420,8"
+              />
+              <circle className="auth-signal-ring" cx="420" cy="8" r="6" fill="none" stroke="#3b82f6" strokeWidth="1.2" />
+              <circle cx="420" cy="8" r="3.5" fill="#3b82f6" />
+            </svg>
+          </div>
+
+          <div className="auth-metrics">
+            {METRICS.map((m) => (
+              <AnimatedMetric key={m.label} {...m} />
+            ))}
+          </div>
         </div>
-        <div>
-          <h1 className="gradient-text">{title}</h1>
-          {subtitle && <p>{subtitle}</p>}
+
+        <footer className="auth-foot">
+          <span>Sesión cifrada · RBAC granular</span>
+          <span>Google · YouTube · Noticias · INEGI</span>
+        </footer>
+      </section>
+
+      <section className="auth-form-pane">
+        <div className="auth-form-top">
+          <ThemeSwitch />
         </div>
-        {children}
-      </Card>
+
+        <div className="auth-form-center">
+          <Panel
+            className={`auth-panel${wide ? ' auth-panel--wide' : ''}`}
+            onSubmit={onSubmit}
+            noValidate={onSubmit ? true : undefined}
+          >
+            <div className="auth-panel-head">
+              <h2>{title}</h2>
+              {subtitle && <p>{subtitle}</p>}
+            </div>
+            {children}
+          </Panel>
+        </div>
+
+        <div className="auth-form-foot">Acceso controlado por licencia y cuota diaria.</div>
+      </section>
     </main>
   )
 }
@@ -42,6 +170,7 @@ export function PasswordInput({ label, autoComplete = 'current-password', value,
         <input
           className="input"
           type={show ? 'text' : 'password'}
+          placeholder="••••••••"
           autoComplete={autoComplete}
           required
           maxLength={200}
@@ -49,7 +178,13 @@ export function PasswordInput({ label, autoComplete = 'current-password', value,
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
-        <button type="button" className="icon-btn" onClick={() => setShow((s) => !s)} aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={show}>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => setShow((s) => !s)}
+          aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          aria-pressed={show}
+        >
           <Icon name="eye" size={16} />
         </button>
       </span>

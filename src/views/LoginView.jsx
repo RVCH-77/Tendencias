@@ -28,7 +28,7 @@ export default function LoginView({ onLogin, notice }) {
   }
 
   return (
-    <AuthLayout title="Iniciar sesión" onSubmit={submit}>
+    <AuthLayout title="Iniciar sesión" subtitle="Ingresa tus credenciales para acceder al panel." onSubmit={submit}>
       {notice && !error && <p className="login-notice">{notice}</p>}
 
       <label className="field">
@@ -36,6 +36,7 @@ export default function LoginView({ onLogin, notice }) {
         <input
           className="input"
           name="username"
+          placeholder="usuario@empresa.com"
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
