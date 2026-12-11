@@ -26,7 +26,7 @@ Ese intermediario expone estas rutas:
 | `/api/apple/music/…`, `/api/apple/podcasts/…` | Apple Music y Podcasts |
 | `/api/reddit/r/…` | Feeds RSS de Reddit |
 
-**El punto importante:** esas rutas no son archivos. `npm run build` genera `dist/` con puro
+**El punto importante:** esas rutas no son archivos. `pnpm run build` genera `dist/` con puro
 HTML, JS y CSS. Si solo se copia `dist/` a IIS, el navegador pide `/api/gtrends`, IIS busca un
 archivo físico llamado `api\gtrends`, no lo encuentra y responde **404**. La página carga, pero
 todas las tarjetas de datos salen vacías.
@@ -41,7 +41,7 @@ todas las tarjetas de datos salen vacías.
 
 ## 2. Qué se cambió en el código
 
-Antes, el intermediario solo vivía dentro del servidor de Vite (`npm run dev`), o sea que
+Antes, el intermediario solo vivía dentro del servidor de Vite (`pnpm run dev`), o sea que
 únicamente funcionaba en local. Se hicieron estos cambios para que también pueda correr en el
 servidor:
 
@@ -53,10 +53,10 @@ servidor:
 | `src/lib/sources/*.js`, `src/lib/suggest.js` | Las 7 llamadas a `/api/…` ahora pasan por ese helper. Antes pedían rutas absolutas (`/api/gtrends`), que apuntaban a la raíz del sitio y no a la carpeta donde vive la app. |
 | `.env.production` | **Nuevo.** Define `VITE_API_BASE=/tendencias`: la página pide la API al mismo servidor y puerto desde donde se cargó. |
 | `web.config` | **Nuevo.** Regla de IIS que reenvía `/tendencias/api/…` a `http://localhost:3000/api/…`, y oculta `server/`, `src/` y `node_modules/` para que no se puedan descargar por URL. |
-| `package.json` | Script nuevo: `npm run api`. |
+| `package.json` | Script nuevo: `pnpm run api`. |
 
 **En desarrollo nada cambia:** `VITE_API_BASE` queda vacía y las rutas `/api/…` las sigue
-atendiendo el servidor de Vite con `npm run dev`, igual que siempre.
+atendiendo el servidor de Vite con `pnpm run dev`, igual que siempre.
 
 ---
 
@@ -76,8 +76,8 @@ atendiendo el servidor de Vite con `npm run dev`, igual que siempre.
 ### Paso 1 — Compilar (se puede hacer en tu máquina)
 
 ```bash
-npm install
-npm run build
+pnpm install
+pnpm run build
 ```
 
 Esto deja el resultado en `dist/`.
@@ -100,11 +100,11 @@ Lo que sí se puede omitir al copiar: `node_modules/` (se reinstala en el servid
 En el servidor, dentro de `C:\apps\tendencias`:
 
 ```bash
-npm install --omit=dev
+ppnpm install --prod
 copy .env.example .env      # y ajusta DB_CLIENT y la conexión a la base de datos
-npm run db:init             # crea la base, las tablas de usuarios, roles y permisos
-npm run user -- add admin --role admin
-npm run api
+pnpm run db:init             # crea la base, las tablas de usuarios, roles y permisos
+pnpm run user -- add admin --role admin
+pnpm run api
 ```
 
 > **Base de datos en el servidor.** LocalDB es solo para desarrollo (corre con tu usuario de
@@ -136,7 +136,7 @@ Compruébalo desde el navegador del servidor: `http://localhost:3000/health` deb
 
 ### Paso 4 — Dejarlo corriendo como servicio de Windows
 
-Si solo corres `npm run api` en una consola, **el proceso se muere al cerrar la sesión de
+Si solo corres `pnpm run api` en una consola, **el proceso se muere al cerrar la sesión de
 escritorio remoto**. Para que sobreviva, regístralo como servicio con [nssm](https://nssm.cc/download)
 (descomprime `nssm.exe` en el servidor y corre esto en una consola **como administrador**):
 
@@ -243,8 +243,8 @@ puede seguir usando el JavaScript viejo en caché).
 
 | Síntoma | Causa probable | Qué hacer |
 |---|---|---|
-| **Página en blanco** y 404 en `/assets/index-….js` (sin `/tendencias/dist/`) | `dist/` compilado sin `base: './'` en `vite.config.js`: las rutas de `assets/` salen absolutas desde la raíz | Confirmar que `vite.config.js` tiene `base: './'`, recompilar con `npm run build` y recargar con Ctrl+F5. |
-| Errores **404** en rutas `/api/…` que van a `/api/gtrends` (sin `/tendencias`) | Se subió un `dist/` viejo, compilado antes del cambio | Recompilar con `npm run build` y volver a subir `dist/`. Recargar con Ctrl+F5. |
+| **Página en blanco** y 404 en `/assets/index-….js` (sin `/tendencias/dist/`) | `dist/` compilado sin `base: './'` en `vite.config.js`: las rutas de `assets/` salen absolutas desde la raíz | Confirmar que `vite.config.js` tiene `base: './'`, recompilar con `pnpm run build` y recargar con Ctrl+F5. |
+| Errores **404** en rutas `/api/…` que van a `/api/gtrends` (sin `/tendencias`) | Se subió un `dist/` viejo, compilado antes del cambio | Recompilar con `pnpm run build` y volver a subir `dist/`. Recargar con Ctrl+F5. |
 | Las peticiones van a `http://35.153.74.96:3000/…` y dan `ERR_CONNECTION_TIMED_OUT` | `dist/` compilado con la IP y puerto en `.env.production` | Dejar `VITE_API_BASE=/tendencias`, recompilar y volver a subir `dist/`. |
 | **"No se pudo conectar · El servidor respondió 404"** al abrir la página | El build salió sin `/tendencias`: la app pide `/api/auth/me` en la raíz. Pasaba cuando `server/config/env.js` copiaba el `VITE_API_BASE=` vacío del `.env` local (ya corregido) | Compilar con la versión actual de `env.js` y confirmar que en `dist/assets/index-….js` aparece `` `/tendencias`.replace ``. |
 | **404** en `/tendencias/api/…` | La regla de reescritura no se está aplicando: falta URL Rewrite o el `web.config` no está en la raíz de `tendencias` | Instalar URL Rewrite y confirmar que `C:\inetpub\wwwroot\tendencias\web.config` existe. |
@@ -295,7 +295,7 @@ el paquete `tendencias-AAAA-MM-DD.zip` copiado al escritorio.
 3. **Variables nuevas en `.env`** (solo las que falten; ver `.env.example`). Desde esta versión:
    `COOKIE_PATH=/tendencias/` y `APP_URL=http://52.90.70.7/tendencias/`.
 
-4. **Dependencias y base de datos:** `npm ci --omit=dev` y `npm run db:init` (agrega tablas,
+4. **Dependencias y base de datos:** `ppnpm install --frozen-lockfile --prod` y `pnpm run db:init` (agrega tablas,
    columnas, índices y permisos que falten; no borra datos).
 
 5. **Arrancar la API:** `Start-Service TendenciasAPI` y `Get-Service TendenciasAPI` → `Running`.
@@ -308,7 +308,7 @@ el paquete `tendencias-AAAA-MM-DD.zip` copiado al escritorio.
 
 **Regresar a la versión anterior:** `Stop-Service TendenciasAPI`, copiar de vuelta la carpeta del
 respaldo (`robocopy "C:\respaldos\tendencias-<fecha>" C:\inetpub\wwwroot\tendencias /E`),
-`npm ci --omit=dev`, `Start-Service TendenciasAPI`, y la configuración de Apache del respaldo
+`ppnpm install --frozen-lockfile --prod`, `Start-Service TendenciasAPI`, y la configuración de Apache del respaldo
 (revisar con `httpd.exe -t` y reiniciar). Los cambios de `db:init` solo agregan cosas: la versión
 anterior funciona con la base ya actualizada, no hace falta restaurarla.
 
@@ -317,7 +317,7 @@ anterior funciona con la base ya actualizada, no hace falta restaurarla.
 ## 9. Versión 0.2.0 (12 nov 2026) — alcances completos
 
 Paquete: `tendencias-2026-11-12.zip` (en el escritorio). Se instala con los pasos de la **sección 8**
-(respaldo → detener la API → copiar → `npm ci --omit=dev` → `npm run db:init` → arrancar).
+(respaldo → detener la API → copiar → `ppnpm install --frozen-lockfile --prod` → `pnpm run db:init` → arrancar).
 
 **Qué trae** (detalle en el README):
 
@@ -334,8 +334,8 @@ Paquete: `tendencias-2026-11-12.zip` (en el escritorio). Se instala con los paso
 
 | Paso | ¿Hace falta? | Por qué |
 | --- | --- | --- |
-| `npm run db:init` | **Sí** | Crea la tabla `topic_categories` y los permisos `categorias.ver` (se da a admin y analista) y `categorias.administrar` (admin). No borra datos. |
-| `npm ci --omit=dev` | Sí (rutina) | No hay dependencias nuevas, pero asegura que `node_modules` coincida con el `package-lock.json`. |
+| `pnpm run db:init` | **Sí** | Crea la tabla `topic_categories` y los permisos `categorias.ver` (se da a admin y analista) y `categorias.administrar` (admin). No borra datos. |
+| `ppnpm install --frozen-lockfile --prod` | Sí (rutina) | No hay dependencias nuevas, pero asegura que `node_modules` coincida con el `package-lock.json`. |
 | Variables nuevas en `.env` | No | Ninguna nueva. Si el paquete del 29 oct no se aplicó, revisa que existan `COOKIE_PATH=/tendencias/` y `APP_URL=http://52.90.70.7/tendencias/`. |
 | Apache | No | `apache-tendencias.conf` no cambió. |
 

@@ -1,289 +1,328 @@
-# Radar de Tendencias
+# 📡 Radar de Tendencias — Plataforma de Inteligencia Digital
 
-![Versión](https://img.shields.io/badge/versión-0.2.0-blue)
+> Plataforma web de monitoreo, analítica estadística y exploración geográfica de tendencias digitales con enfoque prioritario en **México** (32 entidades, +240 municipios/ciudades y arquitectura preparada hasta nivel **Colonia**) y cobertura **Mundial** (174 países en mapamundi y cartografía regional de 239 territorios).
+
+![Versión](https://img.shields.io/badge/versión-0.2.0-2563EB)
 ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20.x-339933?logo=node.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?logo=vite&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?logo=vite&logoColor=white)
+![React Router](https://img.shields.io/badge/React_Router-7.x-CA4245?logo=reactrouter&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm-11.x-F69220?logo=pnpm&logoColor=white)
 ![Base de datos](https://img.shields.io/badge/DB-SQL%20Server%20%7C%20MySQL-CC2927)
+![Pruebas](https://img.shields.io/badge/tests-77%20passing-16A34A)
 
-Plataforma web de monitoreo, inteligencia y análisis de tendencias digitales con enfoque prioritario en **México** (32 entidades federativas y desglose por ciudad/localidad) y soporte **Mundial** (174 países en mapamundi y cartografía regional de primer nivel administrativo para 239 territorios).
-
-Integra tendencias de búsqueda, cobertura periodística, comercio electrónico, redes sociales, música, podcasts y video bajo una arquitectura cliente-servidor con control de acceso basado en roles (RBAC), licencias por vigencia, cuotas diarias de consulta y exportación nativa de reportes.
-
----
-
-## Tabla de contenidos
-
-1. [Características principales](#1-características-principales)
-2. [Arquitectura y stack tecnológico](#2-arquitectura-y-stack-tecnológico)
-3. [Requisitos previos](#3-requisitos-previos)
-4. [Instalación y ejecución local](#4-instalación-y-ejecución-local)
-5. [Variables de entorno](#5-variables-de-entorno)
-6. [Scripts y CLI de administración](#6-scripts-y-cli-de-administración)
-7. [Módulos funcionales y permisos](#7-módulos-funcionales-y-permisos)
-8. [Estructura del proyecto](#8-estructura-del-proyecto)
-9. [Endpoints principales de la API](#9-endpoints-principales-de-la-api)
-10. [Seguridad y rendimiento](#10-seguridad-y-rendimiento)
-11. [Pruebas automatizadas](#11-pruebas-automatizadas)
-12. [Despliegue en producción](#12-despliegue-en-producción)
+[Problemática](#-la-problemática) • [Solución y Flujo](#-solución-y-flujo-de-inteligencia) • [Motores de Inteligencia](#-motores-de-inteligencia-y-analítica) • [Stack](#-stack-tecnológico) • [Estructura](#-estructura-del-código) • [Base de Datos](#-base-de-datos-sql-server--mysql) • [Instalación](#-instalación-y-uso) • [Variables de Entorno](#-variables-de-entorno) • [Endpoints](#-endpoints-de-la-api) • [Pruebas](#-pruebas-automatizadas)
 
 ---
 
-## 1. Características principales
+## 🎯 La Problemática
 
-- **Cobertura dual (México y Mundial):**
-  - Modo **México** por defecto (nivel nacional, 32 estados y ciudades/localidades por estado).
-  - Modo **Mundial** con filtro por país (`Todos los países` o cualquiera de los territorios soportados), adaptando automáticamente el idioma, mercado y edición de todas las tarjetas de contenido.
-- **Cartografía SVG interactiva sin dependencias externas de mapas:**
-  - Mapa de las 32 entidades de México con encuadre dinámico por estado y puntos de interés urbano.
-  - Mapamundi vectorial con escala perceptual ($\sqrt{\text{valor}/100}$) y mapas regionales internos para 239 países/territorios (`public/geo/*.json`).
-- **Ecosistema multimedios (Top 30 tendencias):**
-  - Agregación y cruce de **Google Trends**, **Google Noticias**, **Autocompletado de Google** (búsquedas generales y de compras por tienda), **Apple Music**, **Apple Podcasts**, **Spotify Charts** y **YouTube Data API v3**.
-- **Analítica temporal y estadística:**
-  - Detección de picos, velocidad de crecimiento, vida media, ciclo de vida del interés (90 días) y clasificación de movimiento horario en **estados-hora** (*En crecimiento*, *Nuevas*, *En su punto máximo*, *Estables*, *En disminución*, *Perdiendo relevancia*).
-- **Clasificación temática e indicadores demográficos:**
-  - Clasificador automático en **16 categorías + Otros** con soporte de corrección manual persistente para administradores.
-  - Estimación de perfil demográfico por sexo y rangos de edad basada en microdatos de la **ENDUTIH (INEGI)**.
-- **Seguridad empresarial y gobierno de acceso:**
-  - Autenticación por sesión (`HttpOnly`), contraseñas con `scrypt`, flujo de solicitudes de cuenta con aprobación administrativa, recuperación por código de un solo uso (SHA-256) o correo, vigencia de licencias y límite diario de consultas por usuario.
-- **Exportación de reportes:**
-  - Generación nativa de libros **Excel (`.xlsx`)** multipágina en el navegador (SpreadsheetML + ZIP sin evaluación de fórmulas) y exportación limpia a **PDF** mediante hoja de impresión dedicada.
+En equipos de comunicación, marketing, investigación y análisis territorial, monitorear qué está buscando y conversando la audiencia en tiempo real suele ser lento, fragmentado y manual:
+
+| Desafío Tradicional | Impacto en Analistas | Impacto en Toma de Decisiones |
+| :--- | :--- | :--- |
+| **Datos fragmentados en múltiples plataformas** | Horas perdidas revisando por separado Google Trends, noticias, buscadores y redes sin un formato unificado. | Visión parcial o tardía de los temas que realmente dominan la conversación. |
+| **Falta de granularidad geográfica** | Tendencias nacionales que ocultan diferencias críticas entre estados, municipios o ciudades clave. | Estrategias genéricas que no reflejan las prioridades locales de cada región. |
+| **Reportes manuales y subjetivos** | Capturas de pantalla y hojas de cálculo armadas a mano sin métricas comparables de crecimiento o ciclo de vida. | Decisiones basadas en intuición en lugar de velocidad de crecimiento, participación por categoría y datos históricos. |
+| **Sin control de acceso ni gobierno** | Herramientas públicas abiertas sin trazabilidad de consultas, cuotas ni roles por equipo. | Riesgo operativo y costos descontrolados al consultar APIs comerciales externas. |
 
 ---
 
-## 2. Arquitectura y stack tecnológico
+## 🛡️ Solución y Flujo de Inteligencia
+
+**Radar de Tendencias** centraliza la captura, normalización, análisis y exportación de señales digitales bajo una arquitectura cliente-servidor con control de acceso basado en roles (**RBAC**), licencias por vigencia y cuotas diarias:
 
 ```mermaid
 flowchart LR
-    U["Navegador (React 19 + Recharts)"] -->|"Desarrollo: /api/*"| V["Vite Dev Server + Plugin API"]
-    U -->|"Producción: /tendencias/api/*"| P["IIS (web.config) / Apache"]
-    P -->|"Reverse Proxy 127.0.0.1:3000"| A["Servidor API Node.js (MVC)"]
-    V --> A
-    A --> DB[("SQL Server / MySQL")]
-    A -->|"Caché + Cola FIFO + Rate-limit"| EXT["Fuentes Externas (Google, Apple, YouTube)"]
+    EXT["Fuentes Externas\n(Google Trends, DataForSEO,\nNoticias, YouTube, Apple)"] -->|"Caché + Cola FIFO + Rate-limit"| API["API Node.js (MVC)\nAuth RBAC · Cuotas · Historial"]
+    API <--> DB[("SQL Server / MySQL\nUsuarios, Roles, Snapshots,\nCategorías, Consultas")]
+    API -->|"Desarrollo: Vite Plugin\nProducción: IIS / Apache Proxy"| UI["Frontend React 19\nPULSO · BUSCAR · Mapas SVG · Reportes"]
 ```
+
+1. **Captura y Respaldo Inteligente:** Consulta tendencias en vivo y volumen real de búsqueda (DataForSEO + Google Trends + Google Noticias + YouTube + Apple), con caché acotada en memoria, deduplicación de peticiones concurrentes y respaldo automático ante límites temporales (`429`).
+2. **Clasificación y Muestreo Histórico:** Clasifica automáticamente cada tema en **16 categorías + Otros** (con corrección manual persistente para administradores) y almacena snapshots horarios por estado (`estados-hora`).
+3. **Exploración Territorial y Demográfica:** Permite navegar desde ámbito **Mundial** hasta **País → Estado → Ciudad / Municipio** (y arquitectura preparada hasta **Colonia**), junto con perfiles demográficos estimados por edad y sexo.
+4. **Acción y Reporteo:** Exportación nativa a **Excel (`.xlsx`)** multipágina y **CSV** sanitizado, consultas guardadas reutilizables y motor de alertas por influencia de categoría.
+
+---
+
+## 🧠 Motores de Inteligencia y Analítica
+
+```text
+                ┌──────────────────────────────────────────┐
+                │   Motores de Inteligencia de Tendencias  │
+                └────────────────────┬─────────────────────┘
+        ┌────────────────────────────┼────────────────────────────┐
+        ▼                            ▼                            ▼
+┌────────────────────┐    ┌────────────────────┐    ┌────────────────────────┐
+│  Ciclo de Vida y   │    │ Perfil Demográfico │    │  Alertas por Influencia│
+│   Estados-Hora     │    │  Estimado (INEGI)  │    │      de Categoría      │
+└────────────────────┘    └────────────────────┘    └────────────────────────┘
+```
+
+### 1. 📈 Ciclo de Vida, Picos y Movimiento (`estados-hora`)
+Analiza series temporales y presencia horaria por entidad para detectar picos respecto a la línea base, velocidad de crecimiento, vida media del interés (90 días) y estado actual de cada tema (*Nuevas*, *En crecimiento*, *En su punto máximo*, *Estables*, *En disminución*, *Perdiendo relevancia*).
+
+### 2. 👥 Perfil Demográfico Estimado (`ENDUTIH — INEGI`)
+Dado que los buscadores públicos no exponen edad ni sexo directo, el sistema estima el perfil demográfico cruzando la distribución geográfica del tema con microdatos oficiales de usuarios de internet de la **ENDUTIH (INEGI)**:
+
+$$\text{Perfil}(\text{edad}, \text{sexo}) \propto \sum_{e \in \text{estados}} w_e \cdot U(e, \text{edad}, \text{sexo}) \cdot A_{\text{cat}}(\text{edad}, \text{sexo})$$
+
+Donde $w_e$ es el peso del tema en el estado $e$, $U$ son los usuarios de internet por edad/sexo en ese estado y $A_{\text{cat}}$ es la afinidad de actividad en línea asociada a la categoría.
+
+### 3. 🔔 Motor de Alertas por Influencia de Categoría (`src/features/alerts/`)
+Evalúa cambios estructurales en el **Pulso** comparando la ventana actual contra la previa para detectar:
+- **Cambio de categoría líder** en una región.
+- **Picos de aceleración** cuando una categoría supera umbrales de crecimiento porcentual y participación mínima.
+
+### 4. 🗺️ Jerarquía Geográfica Extensible (`src/utils/geo/geoHierarchy.js`)
+Modelo en cascada **`País → Estado → Ciudad / Municipio → Colonia`** con cartografía SVG vectorial propia (32 estados de México, +240 municipios/ciudades y 239 mapas regionales en `public/geo/*.json`). El nivel `Colonia` ya cuenta con contrato en el store y modelo geográfico para futuras integraciones hiperlocales.
+
+---
+
+## 💻 Stack Tecnológico
 
 | Capa | Tecnologías |
 | :--- | :--- |
-| **Frontend** | React 19, Vite 8, Recharts 3, CSS moderno con variables de tema (claro/oscuro/sistema), SVG vectorial |
-| **Backend / Intermediario** | Node.js (módulos ES nativos `http`), arquitectura MVC + capa de servicios, caché en memoria con deduplicación de vuelos |
-| **Base de datos** | Microsoft SQL Server (`mssql` / `msnodesqlv8` para LocalDB o instancia TCP) y MySQL / MariaDB (`mysql2`) |
-| **Pruebas** | Ejecutor nativo `node:test` (68 pruebas unitarias y de integración) |
-| **Servidor web (Producción)** | Windows Server + IIS (URL Rewrite + ARR) o Apache (XAMPP `mod_proxy`) + NSSM |
+| **Frontend** | [React 19](https://react.dev/), [Vite 8](https://vite.dev/), [React Router 7](https://reactrouter.com/), [Recharts 3](https://recharts.org/), CSS con temas (claro/oscuro/sistema), SVG vectorial |
+| **Estado y Arquitectura** | Store reactivo nativo (`useSyncExternalStore`), módulos por dominio (`src/features/`), `React.lazy` + precarga en segundo plano (`requestIdleCallback`) |
+| **Backend / API** | [Node.js 20+ LTS](https://nodejs.org/) (ESM nativo `http`), arquitectura MVC + capa de servicios, caché acotada en memoria y cola FIFO |
+| **Base de Datos** | Microsoft SQL Server (`mssql` / `msnodesqlv8` para LocalDB o TCP) y MySQL / MariaDB (`mysql2`) |
+| **Gestor de Paquetes** | [pnpm 11](https://pnpm.io/) (`pnpm-lock.yaml` + `pnpm-workspace.yaml`) |
+| **Seguridad** | Sesiones en cookie `HttpOnly`, hashing `scrypt`, códigos de recuperación `SHA-256`, RBAC granular, rate-limit y sanitización anti-fórmulas en CSV/XLSX |
+| **Pruebas** | Ejecutor nativo `node:test` (**77 pruebas** unitarias y de integración) |
+| **Producción** | Windows Server + **IIS** (`web.config` con URL Rewrite + ARR) o **Apache / XAMPP** (`mod_proxy`) + **NSSM** |
 
 ---
 
-## 3. Requisitos previos
+## 📂 Estructura del Código
 
-- **Node.js** `>= 20.0.0` (probado en Node.js 20 LTS y 24.x) y **npm**.
-- **Motor de base de datos** (uno de los dos):
-  - **SQL Server**: SQL Server LocalDB (`(localdb)\MSSQLLocalDB` con *ODBC Driver 17/18 for SQL Server* en desarrollo) o SQL Server Express / Standard.
-  - **MySQL 8.0+** o **MariaDB 10.6+**.
-- *(Opcional)* Clave de **YouTube Data API v3** para habilitar la tarjeta *Videos populares*.
+> Para el detalle completo del antes/después y el porqué de cada carpeta y decisión arquitectónica, consulta **[ARQUITECTURA.md](ARQUITECTURA.md)**.
+
+```text
+tendencias/
+├── public/
+│   └── geo/                  # Cartografía regional SVG JSON (239 países + índice global)
+├── scripts/                  # Generadores offline de mapas y microdatos ENDUTIH
+├── server/
+│   ├── apiServer.js          # Punto de entrada HTTP autónomo para producción
+│   ├── app.js                # Enrutador central, cabeceras de seguridad y manejo de errores
+│   ├── vitePlugin.js         # Integración del backend dentro de Vite en desarrollo
+│   ├── cli/                  # CLIs de terminal para administración de usuarios y roles
+│   ├── config/               # Carga de .env, constantes operativas y catálogo RBAC
+│   ├── controllers/          # Controladores HTTP por dominio
+│   ├── db/                   # Adaptador unificado MSSQL/MySQL, esquemas SQL y migrador
+│   ├── middlewares/          # Validación de sesión, cookies y permisos
+│   ├── models/               # Consultas parametrizadas a base de datos
+│   ├── routes/               # Definición declarativa de rutas y permisos
+│   ├── services/             # Lógica de negocio, caché de feeds, DataForSEO, cola Trends y correo
+│   ├── tests/                # Pruebas de integración del servidor, seguridad y API
+│   └── utils/                # Criptografía scrypt, rate-limit, normalización, fechas MX y errores
+├── src/
+│   ├── api/                  # Clientes HTTP centralizados (auth, admin, dataforseo, compare, etc.)
+│   ├── components/           # UI compartida (mapas SVG, gráficas Recharts, tarjetas y diálogos)
+│   ├── features/             # Módulos por dominio de negocio
+│   │   ├── pulse/            # Monitoreo general y categorías
+│   │   ├── search/           # Modos zona/tema y catálogo priorizado (Google, Meta, TikTok)
+│   │   ├── reports/          # Exportadores CSV/XLSX y configuración de reportes
+│   │   ├── alerts/           # Motor de alertas por influencia de categoría
+│   │   ├── legacy/           # Vistas preservadas durante la transición
+│   │   └── admin/            # Administración de usuarios, roles y solicitudes
+│   ├── hooks/                # Hooks reutilizables (carga asíncrona, solicitudes pendientes)
+│   ├── lib/                  # Analítica pura (estadística, ciclo de vida, demografía) y sources/
+│   ├── routes/               # Configuración centralizada de rutas, permisos y lazy-loading
+│   ├── stores/               # Store global reactivo de filtros (filtersStore)
+│   ├── utils/                # Utilidades puras (fechas, formato, tiempo, nombres, tema)
+│   │   └── geo/              # Catálogos geográficos, mapas SVG y jerarquía hasta Colonia
+│   ├── views/                # Pantallas actuales de la aplicación y autenticación
+│   ├── App.jsx / Root.jsx    # Shell principal, React Router y ciclo de sesión
+│   └── styles.css            # Hoja de estilos responsiva (escritorio, tablet y móvil)
+├── pnpm-workspace.yaml       # Overrides y allowBuilds para pnpm v11
+├── web.config                # Reglas de IIS (reverse proxy /api y protección de carpetas)
+├── apache-tendencias.conf    # Configuración equivalente para Apache / XAMPP
+├── ARQUITECTURA.md           # Registro de decisiones arquitectónicas (antes y después)
+└── DESPLIEGUE.md             # Manual operativo de despliegue y mantenimiento en producción
+```
 
 ---
 
-## 4. Instalación y ejecución local
+## 🗄️ Base de Datos (SQL Server & MySQL)
 
-1. **Clonar el repositorio e instalar dependencias:**
+El sistema incluye un adaptador dual en `server/db/` compatible con **Microsoft SQL Server** y **MySQL / MariaDB** con el mismo migrador idempotente (`pnpm run db:init`).
 
-   ```bash
-   git clone https://github.com/RVCH-77/Tendencias.git
-   cd Tendencias
-   npm install
-   ```
+### Opción A — SQL Server (LocalDB en Windows o Servidor TCP)
+```powershell
+# Si usas LocalDB en desarrollo:
+sqllocaldb start MSSQLLocalDB
 
-2. **Configurar variables de entorno:**
+# Crear base de datos, tablas, índices, roles y permisos:
+pnpm run db:init
+```
 
-   ```bash
-   cp .env.example .env
-   ```
-   > En Windows PowerShell: `Copy-Item .env.example .env`. Revisa la conexión a SQL Server o MySQL en `.env`.
-
-3. **Inicializar la base de datos y crear la cuenta administradora:**
-
-   ```bash
-   # Si usas SQL Server LocalDB en Windows, asegúrate de que la instancia esté activa:
-   sqllocaldb start MSSQLLocalDB
-
-   # Crea la base de datos, tablas, índices, roles y permisos (idempotente, no borra datos):
-   npm run db:init
-
-   # Crea el primer usuario administrador (solicitará la contraseña de forma interactiva):
-   npm run user -- add admin --role admin --first "Administrador" --last "Sistema"
-   ```
-
-4. **Iniciar el entorno de desarrollo:**
-
-   ```bash
-   npm run dev
-   ```
-   Abre la URL indicada en consola (por defecto `http://localhost:5173/`, o el siguiente puerto disponible). Para probar desde celulares o tablets en la misma red Wi-Fi utiliza `npm run dev:movil`.
+### Opción B — MySQL 8.0+ / MariaDB 10.6+
+Configura `DB_CLIENT=mysql` y tus credenciales `MYSQL_*` en `.env`, luego ejecuta:
+```bash
+pnpm run db:init
+```
 
 ---
 
-## 5. Variables de entorno
+## 🚀 Instalación y Uso
 
-Las variables se leen desde `.env`. Únicamente aquellas con prefijo `VITE_` se exponen al navegador; el resto permanece exclusivamente en el servidor Node.js.
+### Prerrequisitos
+- **Node.js** `>= 20.0.0` (probado en Node 20 LTS y 24.x)
+- **pnpm** `>= 10.0.0` (el proyecto declara `pnpm@11.22.0`)
+- **SQL Server** (LocalDB / Express / Standard) o **MySQL 8+ / MariaDB 10.6+**
+
+### 1. Clonar e instalar dependencias
+```bash
+git clone https://github.com/RVCH-77/Tendencias.git
+cd Tendencias
+pnpm install
+```
+
+### 2. Configurar variables de entorno
+```powershell
+# Windows PowerShell
+Copy-Item .env.example .env
+
+# Linux / macOS
+cp .env.example .env
+```
+
+### 3. Inicializar base de datos y crear administrador
+```bash
+pnpm run db:init
+pnpm run user -- add admin --role admin --first "Administrador" --last "Sistema"
+```
+
+### 4. Ejecutar en desarrollo
+```bash
+# Servidor local (Vite + API integrada en http://localhost:5173/)
+pnpm run dev
+
+# Exponer en red local para probar en celular/tablet
+pnpm run dev:movil
+```
+
+### 5. Compilación y producción
+```bash
+pnpm test          # Ejecuta las 77 pruebas automatizadas
+pnpm run build     # Genera el bundle optimizado en ./dist
+pnpm run api       # Levanta la API autónoma en 127.0.0.1:3000
+```
+
+### 🛠️ Scripts y CLI de Administración
+
+| Comando | Descripción |
+| :--- | :--- |
+| `pnpm run dev` | Inicia Vite con el intermediario de la API integrado en desarrollo. |
+| `pnpm run dev:movil` | Expone el entorno de desarrollo en la red local (`--host`). |
+| `pnpm run build` | Compila activos estáticos optimizados en `dist/`. |
+| `pnpm run preview` | Previsualiza localmente la compilación de `dist/`. |
+| `pnpm run api` | Ejecuta el servidor API independiente (`server/apiServer.js`). |
+| `pnpm run db:init` | Crea/actualiza esquema, tablas, roles y permisos base (idempotente). |
+| `pnpm test` | Ejecuta la suite completa de 77 pruebas unitarias y de integración. |
+
+```bash
+# Gestión de usuarios
+pnpm run user -- list                                      # Lista cuentas activas y último acceso
+pnpm run user -- list --pending                            # Lista solicitudes pendientes y rechazadas
+pnpm run user -- add <usuario> --role <rol>                # Crea cuenta aprobada inmediatamente
+pnpm run user -- approve <usuario> --role analista         # Aprueba solicitud pendiente
+pnpm run user -- reject <usuario>                          # Rechaza solicitud
+pnpm run user -- passwd <usuario>                          # Cambia contraseña e invalida sesiones
+pnpm run user -- recovery <usuario>                        # Genera nuevo código de recuperación
+pnpm run user -- role <usuario> <rol>                      # Asigna nuevo rol
+pnpm run user -- license <usuario> 2027-12-31              # Define vigencia (o 'none')
+pnpm run user -- limit <usuario> 150                       # Define cupo diario (o 'none')
+pnpm run user -- disable|enable|unlock|delete|restore <u>  # Cambia estado de la cuenta
+
+# Gestión de roles y permisos
+pnpm run role -- list
+pnpm run role -- create <nombre> --perms pulso.ver,tema.ver
+```
+
+---
+
+## ⚙️ Variables de Entorno
+
+Solo las variables con prefijo `VITE_` llegan al navegador; el resto permanece exclusivamente en Node.js.
 
 | Variable | Por defecto | Req. | Descripción |
 | :--- | :--- | :---: | :--- |
 | `DB_CLIENT` | `mssql` | Sí | Motor de base de datos: `mssql` o `mysql`. |
 | `DB_NAME` | `tendencias` | Sí | Nombre de la base de datos. |
 | `MSSQL_CONNECTION_STRING` | LocalDB ODBC 17 | Cond. | Cadena ODBC para SQL Server con autenticación integrada o LocalDB. |
-| `MSSQL_SERVER` / `MSSQL_PORT` | `localhost` / `1433` | Cond. | Host y puerto TCP de SQL Server cuando no se usa cadena ODBC. |
+| `MSSQL_SERVER` / `MSSQL_PORT` | `localhost` / `1433` | Cond. | Host y puerto TCP de SQL Server (si no usas cadena ODBC). |
 | `MSSQL_USER` / `MSSQL_PASSWORD` | — | Cond. | Credenciales SQL Server por autenticación SQL. |
-| `MYSQL_HOST` / `MYSQL_PORT` | `localhost` / `3306` | Cond. | Host y puerto cuando `DB_CLIENT=mysql`. |
+| `MYSQL_HOST` / `MYSQL_PORT` | `localhost` / `3306` | Cond. | Host y puerto para `DB_CLIENT=mysql`. |
 | `MYSQL_USER` / `MYSQL_PASSWORD` | — | Cond. | Credenciales de MySQL / MariaDB. |
-| `REGISTRATION_MODE` | `approval` | No | Modo de registro: `approval` (requiere aprobación), `open` o `closed`. |
-| `PASSWORD_RECOVERY` | `code` | No | Recuperación de contraseña: `code` (código único SHA-256) o `email`. |
-| `DEFAULT_LICENSE_DAYS` | `365` | No | Vigencia propuesta en días para nuevas cuentas (`0` = sin vencimiento). |
-| `DEFAULT_DAILY_LIMIT` | `100` | No | Cupo diario de consultas propuesto por usuario (`0` = ilimitado). |
+| `REGISTRATION_MODE` | `approval` | No | Modo de registro: `approval`, `open` o `closed`. |
+| `PASSWORD_RECOVERY` | `code` | No | Recuperación: `code` (código único SHA-256) o `email`. |
+| `DEFAULT_LICENSE_DAYS` | `365` | No | Vigencia propuesta en días (`0` = sin vencimiento). |
+| `DEFAULT_DAILY_LIMIT` | `100` | No | Cupo diario propuesto por usuario (`0` = ilimitado). |
 | `SESSION_HOURS` | `8` | No | Duración de la sesión activa en horas. |
 | `COOKIE_SECURE` | `false` | No | `true` cuando el sitio se sirve bajo HTTPS. |
 | `COOKIE_PATH` | `/` | No | Ruta de la cookie de sesión (ej. `/tendencias/` en subcarpeta). |
 | `TRENDS_HISTORY` | `on` | No | Muestreo horario automático de tendencias estatales (`on` / `off`). |
-| `TRENDS_RETENTION_DAYS` | `365` | No | Días de retención del historial horario antes de depuración. |
+| `TRENDS_RETENTION_DAYS` | `365` | No | Días de retención del historial horario. |
 | `MAIL_TRANSPORT` | `none` | No | Transporte de correo: `none`, `console` o proveedor configurado. |
-| `APP_URL` | `http://localhost:5173/` | No | URL pública base para enlaces generados en notificaciones. |
-| `HOST` / `PORT` | `127.0.0.1` / `3000` | No | Interfaz y puerto donde escucha `server/apiServer.js` en producción. |
-| `VITE_API_BASE` | *(vacío)* | No | Prefijo de las rutas `/api` al compilar producción (ej. `/tendencias`). |
-| `VITE_YOUTUBE_API_KEY` | *(vacío)* | No | Clave opcional de YouTube Data API v3 para videos populares. |
+| `APP_URL` | `http://localhost:5173/` | No | URL pública base para enlaces en correos. |
+| `HOST` / `PORT` | `127.0.0.1` / `3000` | No | Interfaz y puerto de `server/apiServer.js`. |
+| `DATAFORSEO_LOGIN` / `DATAFORSEO_PASSWORD` | *(vacío)* | No | Credenciales de DataForSEO para volumen real y municipios (opcional `DATAFORSEO_BASIC_AUTH`). |
+| `DATAFORSEO_SANDBOX` | `false` | No | `true` usa `sandbox.dataforseo.com` sin costo; `false` usa datos en vivo. |
+| `DATAFORSEO_TRENDS_FALLBACK` | `on` | No | Respaldo automático cuando Google Trends devuelve `429`/captcha. |
+| `DATAFORSEO_TRENDS_PRIMARY_MX` | `on` | No | Usa DataForSEO como fuente principal para mapas municipales en México. |
+| `VITE_API_BASE` | *(vacío)* | No | Prefijo de rutas `/api` en producción (ej. `/tendencias`). |
+| `VITE_YOUTUBE_API_KEY` | *(vacío)* | No | Llave opcional de YouTube Data API v3. |
 
 ---
 
-## 6. Scripts y CLI de administración
+## 📡 Endpoints de la API
 
-### Scripts de npm
+Todas las rutas (excepto `/health` y los flujos públicos de `/api/auth/*`) exigen cookie de sesión válida y permisos RBAC.
 
-| Comando | Descripción |
-| :--- | :--- |
-| `npm run dev` | Inicia Vite con el middleware de la API integrado en local. |
-| `npm run dev:movil` | Expone el servidor de desarrollo en la red local (`--host`). |
-| `npm run build` | Genera el empaquetado estático optimizado en `dist/`. |
-| `npm run preview` | Sirve localmente la compilación de `dist/`. |
-| `npm run api` | Inicia únicamente el servidor API independiente (`server/apiServer.js`). |
-| `npm run db:init` | Ejecuta migraciones de esquema, tablas, roles y permisos base. |
-| `npm test` | Ejecuta las 68 pruebas automatizadas de cliente y servidor. |
+| Método | Endpoint | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/health` | Público | Estado de salud del servidor API. |
+| `POST` | `/api/auth/login` | Público | Inicio de sesión y emisión de cookie `HttpOnly`. |
+| `POST` | `/api/auth/logout` | Sesión | Cierre de sesión y revocación en base de datos. |
+| `GET` | `/api/auth/me` | Sesión | Perfil, rol, permisos y licencia del usuario actual. |
+| `POST` | `/api/auth/register` | Público | Registro o solicitud de nueva cuenta según `REGISTRATION_MODE`. |
+| `POST` | `/api/auth/recover-code` | Público | Recuperación de contraseña con código de un solo uso. |
+| `GET` | `/api/gtrends`, `/api/gtrends/all` | `datos.consultar` | Tendencias de Google por país o entidad federativa. |
+| `GET` | `/api/gnews`, `/api/gnews/search` | `datos.consultar` | Titulares y búsqueda en Google Noticias. |
+| `GET` | `/api/suggest` | `datos.consultar` | Minería de autocompletado por país e idioma. |
+| `GET` | `/api/compare` | `datos.consultar` | Comparativa de 1 a 5 términos por periodo, categoría, país/estado/ciudad. |
+| `GET` | `/api/dataforseo/*` | `datos.consultar` | Volumen de búsqueda, localidades y tendencias municipales vía DataForSEO. |
+| `GET` | `/api/history/state`, `/movers`, `/categories` | `datos.consultar` | Historial estatal, movimiento horario (*estados-hora*) y participación por categoría. |
+| `GET` / `POST` | `/api/categories/overrides`, `/set` | `categorias.administrar` | Correcciones manuales persistentes de clasificación temática. |
+| `GET` / `POST` / `DELETE` | `/api/saved-queries` | `consultas.guardar` | Gestión de consultas guardadas del usuario. |
+| `GET` / `POST` | `/api/usage` | Sesión | Consulta y registro del consumo diario contra cuota. |
+| `GET` / `POST` / `PATCH` | `/api/admin/users`, `/requests`, `/roles` | `usuarios.*` / `roles.*` | Administración integral de cuentas, solicitudes, licencias y RBAC. |
 
-### CLI de usuarios y roles
+---
+
+## 🔐 Seguridad y Rendimiento
+
+- **Credenciales y sesiones:** Hashing `scrypt` con sal aleatoria; códigos de recuperación de 80 bits guardados solo como hash `SHA-256`; bloqueo progresivo ante intentos fallidos por usuario e IP.
+- **Aislamiento del intermediario:** Lista blanca de destinos externos, límite de 3 MB y timeout de 15 s por petición, cabeceras `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y `Content-Security-Policy: sandbox`.
+- **Resiliencia y velocidad:** Caché acotada en memoria (1,500 entradas / 80 MB), deduplicación de peticiones simultáneas idénticas, cola FIFO por usuario en comparaciones y *code splitting* por pantalla con `React.lazy`.
+
+---
+
+## 🧪 Pruebas Automatizadas
+
+La suite ejecuta **77 pruebas** con el runner nativo `node:test` cubriendo criptografía, sesiones, RBAC, cuotas, sanitización CSV/XLSX, estadística, ciclo de vida, demografía ENDUTIH, mapas municipales, `filtersStore`, `geoHierarchy` y alertas por influencia de categoría:
 
 ```bash
-# Usuarios
-npm run user -- list                                      # Lista cuentas activas, rol, estado y último acceso
-npm run user -- list --pending                            # Lista solicitudes pendientes y rechazadas
-npm run user -- add <usuario> --role <rol>                # Crea una cuenta aprobada inmediatamente
-npm run user -- approve <usuario> --role analista         # Aprueba una solicitud pendiente
-npm run user -- reject <usuario>                          # Rechaza una solicitud sin eliminar el registro
-npm run user -- passwd <usuario>                          # Cambia contraseña e invalida sesiones activas
-npm run user -- recovery <usuario>                        # Genera un nuevo código de recuperación único
-npm run user -- role <usuario> <rol>                      # Asigna un nuevo rol
-npm run user -- license <usuario> 2027-12-31              # Define fecha de vencimiento (o 'none')
-npm run user -- limit <usuario> 150                       # Define cupo diario de consultas (o 'none')
-npm run user -- disable|enable|unlock|delete|restore <u>  # Gestión del estado de la cuenta
-
-# Roles y permisos
-npm run role -- list                                      # Lista roles y sus permisos asignados
-npm run role -- create <nombre> --perms pulso.ver,tema.ver
+pnpm test
 ```
 
 ---
 
-## 7. Módulos funcionales y permisos
+## 🚢 Despliegue y Documentación Adicional
 
-El acceso se valida en el servidor en cada petición `/api/*` de acuerdo con los permisos asociados al rol del usuario (`admin`, `analista`, `lector` o roles personalizados).
-
-| Módulo | Alcance funcional | Permiso requerido |
-| :--- | :--- | :--- |
-| **Pulso** | Resumen Top 10 / Top 30 tendencias multimedios, tarjeta de movimiento horario (*estados-hora*), búsquedas en vivo, compras por tienda, cobertura viral, noticias, música, podcasts y hashtags. | `pulso.ver` |
-| **Por estado / País** | Explorador geográfico de México (32 estados) y Mundial (mapamundi + regiones internas por país), temas exclusivos locales vs. compartidos y comparador entre entidades. | `estados.ver` |
-| **Analizar tema** | Radiografía integral de un término: serie de interés de 90 días, detección del ciclo de vida, búsquedas relacionadas, cobertura en prensa, viralidad en redes y perfil demográfico estimado. | `tema.ver` |
-| **Qué busca la gente** | Minería de autocompletado de Google adaptada al país seleccionado: preguntas frecuentes, modificadores semánticos y búsquedas agrupadas. | `busquedas.ver` |
-| **Comparar términos** | Comparativa simultánea de 1 a 5 términos en Google Trends por periodo, categoría, país, estado y desglose urbano por ciudad/localidad. | `comparar.ver` |
-| **Categorías** | Evolución histórica de participación porcentual y *estados-hora* en 16 categorías temáticas, mapa de concentración estatal y edición manual (`categorias.administrar`). | `categorias.ver` |
-| **Mis consultas** | Almacenamiento privado de parámetros de búsqueda, temas, estados y comparaciones frecuentes para reejecución con datos frescos. | `consultas.guardar` |
-| **Administración** | Gestión de usuarios, solicitudes de acceso, licencias, cuotas diarias, auditoría de accesos y configuración granular de roles y permisos. | `usuarios.ver` / `roles.administrar` |
-
----
-
-## 8. Estructura del proyecto
-
-```text
-tendencias/
-├── public/
-│   └── geo/                  # Cartografía regional SVG JSON para 239 países + índice global
-├── scripts/                  # Generadores offline de mapas (México, regiones mundiales, ENDUTIH)
-├── server/
-│   ├── apiServer.js          # Punto de entrada HTTP autónomo para producción
-│   ├── app.js                # Enrutador central, cabeceras de seguridad y manejo de errores
-│   ├── vitePlugin.js         # Integración del backend dentro del servidor de desarrollo Vite
-│   ├── cli/                  # Utilidades de terminal para administración de usuarios y roles
-│   ├── config/               # Carga de .env, constantes operativas y catálogo RBAC
-│   ├── controllers/          # Controladores HTTP por dominio funcional
-│   ├── db/                   # Adaptador unificado MSSQL/MySQL, esquemas SQL y migrador
-│   ├── middlewares/          # Validación de sesión, cookies y permisos
-│   ├── models/               # Consultas parametrizadas a base de datos
-│   ├── routes/               # Definición declarativa de rutas y permisos exigidos
-│   ├── services/             # Lógica de negocio, caché de feeds, cola de Google Trends y correo
-│   ├── tests/                # Pruebas de integración del servidor, seguridad y API
-│   └── utils/                # Criptografía scrypt, rate-limit, normalización, fechas MX y errores
-├── src/
-│   ├── App.jsx / Root.jsx    # Shell principal, navegación adaptativa, rutas hash y sesión
-│   ├── components/           # Mapas SVG, gráficas Recharts, tarjetas de fuentes y diálogos UI
-│   ├── hooks/                # Hooks de carga asíncrona, estabilización y rutas
-│   ├── lib/                  # Estadística, ciclo de vida, clasificador, países, exportador XLSX
-│   │   └── sources/          # Clientes normalizados de Google Trends, Noticias, Apple, YouTube
-│   ├── views/                # Pantallas principales y vistas de autenticación/administración
-│   └── styles.css            # Sistema de diseño responsivo (escritorio, tablet y móvil)
-├── .env.example              # Plantilla documentada de variables de entorno
-├── .env.production           # Configuración de prefijo de API para compilación productiva
-├── apache-tendencias.conf    # Configuración de proxy inverso para Apache / XAMPP
-├── web.config                # Reglas de URL Rewrite, ARR y bloqueo de carpetas para IIS
-└── DESPLIEGUE.md             # Manual detallado de instalación y actualización en servidor Windows
-```
-
----
-
-## 9. Endpoints principales de la API
-
-Todas las rutas (excepto `/health` y los flujos públicos de `/api/auth/*`) requieren cookie de sesión válida.
-
-- **Salud y sesión:** `GET /health`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/register`, `POST /api/auth/recover-code`.
-- **Intermediario de fuentes:** `GET /api/gtrends?geo=<ISO>`, `GET /api/gtrends/all`, `GET /api/gnews`, `GET /api/gnews/search`, `GET /api/suggest`, `GET /api/apple/music/*`, `GET /api/apple/podcasts/*`.
-- **Comparador de términos:** `GET /api/compare?t=...&period=...&geo=...&cat=...` (con cola FIFO por usuario y caché de respaldo).
-- **Historial y categorías:** `GET /api/history/state`, `GET /api/history/movers`, `GET /api/history/categories`, `GET /api/categories/overrides`, `POST /api/categories/set`.
-- **Espacio del usuario:** `GET|POST|PATCH|DELETE /api/saved-queries`, `GET|POST /api/usage`, `POST /api/account/password`, `POST /api/account/recovery-code`.
-- **Administración:** `/api/admin/users`, `/api/admin/requests`, `/api/admin/roles`, `/api/admin/permissions`.
-
----
-
-## 10. Seguridad y rendimiento
-
-- **Protección de credenciales y sesiones:** Hash `scrypt` con sal aleatoria y límite de concurrencia; códigos de recuperación de 80 bits almacenados únicamente como hash SHA-256; bloqueo progresivo por cuenta e IP ante intentos fallidos usando el último salto confiable de `X-Forwarded-For`.
-- **Aislamiento del intermediario:** Validación estricta de rutas externas permitidas, límite de tamaño (3 MB) y tiempo (15 s) por respuesta, rechazo de payloads HTML inesperados, cabeceras `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y `Content-Security-Policy: sandbox`.
-- **Control de tasa y resiliencia:** Caché acotada en memoria (1,500 entradas / 80 MB), deduplicación de peticiones concurrentes idénticas, cola FIFO por usuario en comparaciones y respaldo automático en caso de límites temporales (`429`) de Google Trends.
-- **Carga diferida (*Code Splitting*):** División automática de bundles por vista (`React.lazy`) con precarga en segundo plano (`requestIdleCallback`) según los permisos del usuario autenticado.
-
----
-
-## 11. Pruebas automatizadas
-
-El proyecto incluye **68 pruebas automatizadas** que validan criptografía, sesiones, permisos RBAC, licencias, cuotas diarias, sanitización de URLs/CSV/XLSX, estadística de series temporales, ciclo de vida, catálogos geográficos y adaptadores de fuentes por país:
-
-```bash
-npm test
-```
-
-Para verificar simultáneamente la compilación de producción:
-
-```bash
-npm run build
-```
-
----
-
-## 12. Despliegue en producción
-
-En producción, `npm run build` genera los activos estáticos en `dist/`, mientras que `npm run api` (`server/apiServer.js`) ejecuta el servicio Node.js en `127.0.0.1:3000` administrado como servicio de Windows mediante **NSSM**, detrás de **IIS** (`web.config`) o **Apache/XAMPP** (`apache-tendencias.conf`) como *reverse proxy*.
-
-Consulta el procedimiento paso a paso, respaldos, actualizaciones sin pérdida de datos y tabla de diagnóstico en **[DESPLIEGUE.md](DESPLIEGUE.md)**.
+- **[ARQUITECTURA.md](ARQUITECTURA.md):** Explicación detallada del diseño modular, cambios antes/después y decisiones técnicas.
+- **[DESPLIEGUE.md](DESPLIEGUE.md):** Guía paso a paso para publicar en Windows Server con **IIS** (`web.config`) o **Apache/XAMPP** (`apache-tendencias.conf`) y servicio **NSSM**.
