@@ -43,8 +43,15 @@ export default function PulseWorkspace({ period, setPeriod, country, setCountry,
       <section className="ws-card ws-card--pulse" aria-label="Personalizar Pulso">
         <div className="ws-header">
           <div>
-            <h2 className="ws-title">Personalizar Pulso (visualización)</h2>
-            <p className="ws-subtitle">Zona activa: {formatGeoPath(filters)}</p>
+            <div className="ws-eyebrow">
+              <span className="ws-eyebrow-rule" aria-hidden="true" />
+              <span>Pulso en vivo</span>
+            </div>
+            <h2 className="ws-title">Personalizar Pulso</h2>
+            <p className="ws-subtitle">
+              <span className="topbar-dot" aria-hidden="true" />
+              <span>Zona activa: {formatGeoPath(filters)}</span>
+            </p>
           </div>
           <button type="button" className="ws-report-btn" onClick={() => setReportOpen(true)}>
             Generar Reporte

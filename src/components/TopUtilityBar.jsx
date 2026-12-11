@@ -14,27 +14,30 @@ export default function TopUtilityBar({ onLogout }) {
   return (
     <>
       <header className="topbar" aria-label="Barra superior">
-        <div className="topbar-left">
-          <button type="button" className="topbar-btn topbar-btn--danger" onClick={onLogout}>
-            ⏻ Desconectar
-          </button>
+        <div className="topbar-id">
+          <span className="topbar-dot" aria-hidden="true" />
+          <span>RADAR — MONITOREO 01</span>
         </div>
 
-        <div className="topbar-center">
+        <span className="topbar-line" aria-hidden="true" />
+
+        <div className="topbar-actions">
           <button type="button" className="topbar-btn" onClick={() => setHelpOpen(true)}>
             Ayuda / FAQs
           </button>
-        </div>
 
-        <div className="topbar-right">
           <div className="topbar-social" aria-label="Síguenos">
-            <span>Síguenos</span>
+            <span className="topbar-social-label">Síguenos</span>
             {SOCIAL_LINKS.map((s) => (
               <a key={s.id} href={s.href} target="_blank" rel="noreferrer" title={s.title} aria-label={s.title}>
                 {s.label}
               </a>
             ))}
           </div>
+
+          <button type="button" className="topbar-btn topbar-btn--danger" onClick={onLogout}>
+            Desconectar
+          </button>
         </div>
       </header>
 

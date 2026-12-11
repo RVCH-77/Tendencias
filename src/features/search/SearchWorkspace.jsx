@@ -100,8 +100,15 @@ export default function SearchWorkspace({
       <section className="ws-card ws-card--search" aria-label="Buscar tendencias">
         <div className="ws-header">
           <div>
-            <h2 className="ws-title">Buscar tendencias y audiencias</h2>
-            <p className="ws-subtitle">Zona activa: {formatGeoPath(filters)}</p>
+            <div className="ws-eyebrow">
+              <span className="ws-eyebrow-rule" aria-hidden="true" />
+              <span>Consulta dirigida</span>
+            </div>
+            <h2 className="ws-title">Buscar tendencias</h2>
+            <p className="ws-subtitle">
+              <span className="topbar-dot" aria-hidden="true" />
+              <span>Zona activa: {formatGeoPath(filters)}</span>
+            </p>
           </div>
           <button type="button" className="ws-report-btn" onClick={() => setReportOpen(true)}>
             Generar Reporte
@@ -124,9 +131,6 @@ export default function SearchWorkspace({
           </div>
 
           <div className="ws-search-box">
-            <button type="submit" className="ws-icon-btn" title="Buscar" aria-label="Buscar">
-              🔍
-            </button>
             <input
               type="search"
               value={draft}
@@ -145,6 +149,9 @@ export default function SearchWorkspace({
               aria-label="Buscar por voz"
             >
               🎤
+            </button>
+            <button type="submit" className="ws-search-submit">
+              Buscar
             </button>
           </div>
         </form>
@@ -303,11 +310,11 @@ export default function SearchWorkspace({
       {filters.searchMode === 'topic' && (
         <>
           {canSeeTopic && canSeeSearches && (
-            <div style={{ display: 'flex', gap: 8, padding: '0 20px' }}>
+            <div style={{ display: 'flex', gap: 8, padding: '0 24px' }}>
               <button
                 type="button"
                 className="topbar-btn"
-                style={topicSubMode === 'topic' ? { borderColor: '#2563eb', color: '#2563eb' } : undefined}
+                style={topicSubMode === 'topic' ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : undefined}
                 onClick={() => setTopicSubMode('topic')}
               >
                 Analizar tema
@@ -315,7 +322,7 @@ export default function SearchWorkspace({
               <button
                 type="button"
                 className="topbar-btn"
-                style={topicSubMode === 'searches' ? { borderColor: '#2563eb', color: '#2563eb' } : undefined}
+                style={topicSubMode === 'searches' ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : undefined}
                 onClick={() => setTopicSubMode('searches')}
               >
                 Qué busca la gente (autocompletado)
