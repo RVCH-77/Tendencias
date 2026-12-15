@@ -42,7 +42,7 @@ export function buildSummary({ lists, google = [], wiki = [], extra = [], newsTi
     if (!key || candidates.has(key)) return
     candidates.set(key, { topic, ...info })
   }
-  for (const g of google) add(g.title, { status: 'subiendo', traffic: g.traffic })
+  for (const g of google) add(g.title, { status: 'subiendo', traffic: g.traffic, ...(g.statesCount ? { statesCount: g.statesCount } : {}) })
   for (const w of wiki) add(shortTitle(w.title), { status: wikiStatus(w, period, days), views: w.views })
   for (const t of extra) add(t, { status: 'popular' })
   for (const n of newsTitles) add(n, { status: 'popular' })
@@ -69,6 +69,9 @@ export function buildSummary({ lists, google = [], wiki = [], extra = [], newsTi
     if (STATUS[c.status].bonus > STATUS[same.status].bonus) same.status = c.status
     if (c.topic.length > same.topic.length) same.topic = c.topic
     same.traffic = Math.max(same.traffic ?? 0, c.traffic ?? 0) || undefined
+    if (c.statesCount || same.statesCount) {
+      same.statesCount = Math.max(same.statesCount ?? 0, c.statesCount ?? 0) || undefined
+    }
     same.score = score(same)
   }
   return topics.sort((a, b) => b.score - a.score).slice(0, limit)

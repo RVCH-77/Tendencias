@@ -144,6 +144,7 @@ export async function fetchTrendingResilient(region, signal, { minItems = 30 } =
         picture: null,
         news: [{ title: s.title, url: s.url, source: s.outlet }],
         url: s.url || `https://www.google.com/search?q=${encodeURIComponent(topic)}&tbm=nws`,
+        fromNews: true,
       })
       if (combined.length >= minItems) break
     }

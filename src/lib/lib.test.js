@@ -10,8 +10,11 @@ import { splitHeadline } from './sources/googleNews.js'
 import { findOverlaps, mentions } from './crossref.js'
 import { parseTraffic } from './sources/googleTrends.js'
 import { rankShopping, rankStoreProducts, storeQuestions } from './shopping.js'
+import { SOURCES } from './sources/index.js'
 import { NETWORKS, rankViral } from './sources/socialNews.js'
 import { buildSummary } from './summary.js'
+import { config } from '../../server/config/index.js'
+import { isConfigured as isMetaConfigured, metaLibraryUrl, searchAds as searchMetaAds } from '../../server/services/metaService.js'
 import { matchesSearch, normalizeText, suggestUsername } from '../utils/names.js'
 import { STATE_BY_CODE, STATES } from '../utils/geo/states.js'
 import { searchesLabel, titleCase } from '../utils/format.js'
@@ -193,6 +196,48 @@ test('resumen: elige temas con más fuentes y señal de crecimiento', () => {
   assert.ok(summary.some((s) => s.topic === 'Claudia Sheinbaum' && s.status === 'subiendo'))
   // "sheinbaum" es parte de "Claudia Sheinbaum": no se repite
   assert.equal(summary.filter((s) => /sheinbaum/i.test(s.topic)).length, 1)
+})
+
+test('fuentes meta y dataforseo: catálogo, buildSummary y servicio Meta', async () => {
+  assert.equal(SOURCES.meta.short, 'Meta')
+  assert.ok(SOURCES.meta.icon)
+  assert.equal(SOURCES.dataforseo.short, 'DataForSEO')
+  assert.ok(SOURCES.dataforseo.icon)
+
+  const summary = buildSummary({
+    lists: {
+      google: ['buen fin', 'buen fin 2026'],
+      meta: ['Ofertas del Buen Fin en Instagram'],
+      social: ['Trend de TikTok sobre el Buen Fin'],
+      news: [],
+    },
+    google: [
+      { title: 'buen fin', traffic: 50000, statesCount: 18 },
+      { title: 'buen fin 2026', traffic: 12000, statesCount: 24 },
+    ],
+  })
+  assert.equal(summary[0].topic, 'buen fin 2026')
+  assert.equal(summary[0].traffic, 50000)
+  assert.equal(summary[0].statesCount, 24)
+  assert.deepEqual(summary[0].sources, ['google', 'meta', 'social'])
+
+  assert.equal(
+    metaLibraryUrl('buen fin', 'mx'),
+    'https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=MX&q=buen%20fin',
+  )
+
+  const prevToken = config.meta.accessToken
+  config.meta.accessToken = ''
+  try {
+    assert.equal(isMetaConfigured(), false)
+    const res = await searchMetaAds({ query: 'buen fin', country: 'mx' })
+    assert.equal(res.configured, false)
+    assert.equal(res.country, 'MX')
+    assert.deepEqual(res.items, [])
+    assert.match(res.libraryUrl, /country=MX&q=buen%20fin/)
+  } finally {
+    config.meta.accessToken = prevToken
+  }
 })
 
 test('estados: catálogo de las 32 entidades', () => {

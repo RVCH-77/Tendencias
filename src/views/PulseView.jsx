@@ -21,16 +21,19 @@ import { topicCategory, useCategoryOverrides } from '../api/categoryApi.js'
 import { fetchComparison } from '../api/compare.js'
 import { regionFor } from '../utils/geo/countries.js'
 import { findOverlaps, mentions } from '../lib/crossref.js'
-import { fmtCompact, titleCase } from '../utils/format.js'
+import { fmtCompact, searchesLabel, titleCase } from '../utils/format.js'
 import { MOMENTUM } from '../lib/momentum.js'
 import { periodInfo } from '../utils/periods.js'
 import { fetchShopping } from '../lib/shopping.js'
+import { normalize } from '../lib/suggest.js'
+import { SOURCES } from '../lib/sources/index.js'
 import { fetchTopPodcasts, fetchTopSongs } from '../lib/sources/apple.js'
 import { fetchHeadlines, fetchNewsForPeriod } from '../lib/sources/googleNews.js'
 import { fetchTrendingResilient, topicFromHeadline } from '../lib/sources/googleTrends.js'
 import { fetchViral, NETWORKS } from '../lib/sources/socialNews.js'
 import { fetchMostPopular, youtubeEnabled } from '../lib/sources/youtube.js'
 import { STATE_BY_CODE } from '../utils/geo/states.js'
+import { topicKey } from '../lib/trendKeys.js'
 import { buildSummary, STATUS } from '../lib/summary.js'
 import { timeAgo } from '../utils/time.js'
 import { fetchMovers } from '../api/trendHistory.js'
@@ -122,38 +125,197 @@ export default function PulseView({ period, setPeriod, onAnalyze, country: appCo
   const all = [google, shopping, news, viral, songs, podcasts, youtube, ...(isMexico ? [movers] : [])]
   const overrides = useCategoryOverrides()
 
+  // Google Trends reales (sin titulares de respaldo de Google Noticias). En México se enriquecen
+  // con las tendencias activas en los 32 estados (`movers`), que sí traen tráfico y presencia estatal.
+  const realGoogleItems = useMemo(() => {
+    const raw = (google.data?.items ?? []).filter((it) => !it.fromNews).map((it) => ({ ...it }))
+    if (!isMexico || !movers.data?.topics?.length) return raw
+
+    const byKey = new Map()
+    for (const it of raw) {
+      const k = topicKey(it.title)
+      if (k && !byKey.has(k)) byKey.set(k, it)
+    }
+
+    const activeMovers = [...movers.data.topics]
+      .filter((t) => (t.recent ?? 0) > 0)
+      .sort((a, b) => (b.traffic ?? 0) - (a.traffic ?? 0) || (b.states?.length ?? 0) - (a.states?.length ?? 0))
+
+    const out = [...raw]
+    for (const t of activeMovers) {
+      const k = topicKey(t.title)
+      if (!k) continue
+      const existing = byKey.get(k)
+      const stCount = t.states?.length ?? 0
+      if (existing) {
+        if (!existing.statesCount && stCount > 0) existing.statesCount = stCount
+        if ((t.traffic ?? 0) > (existing.traffic ?? 0)) existing.traffic = t.traffic
+        if (!existing.news?.length && t.news) existing.news = [t.news]
+        continue
+      }
+      const item = {
+        title: t.title,
+        traffic: t.traffic > 0 ? t.traffic : null,
+        statesCount: stCount,
+        started: null,
+        news: t.news ? [t.news] : [],
+        url: `https://www.google.com/search?q=${encodeURIComponent(t.title)}&tbm=nws`,
+        fromHistory: true,
+      }
+      byKey.set(k, item)
+      out.push(item)
+    }
+    return out
+  }, [google.data, movers.data, isMexico])
+
   // Listas de todas las fuentes (textos, o { exact } para nombres que solo cuentan completos).
-  const lists = useMemo(
-    () => ({
-      google: google.data?.items.map((i) => i.title) ?? [],
+  const lists = useMemo(() => {
+    const metaTitles = []
+    const socialTitles = []
+    ;(viral.data ?? []).forEach((v, idx) => {
+      const id = NETWORKS[idx]?.id
+      const titles = (v?.items ?? []).slice(0, TOP).map((i) => i.title)
+      if (id === 'facebook' || id === 'instagram') metaTitles.push(...titles)
+      else socialTitles.push(...titles)
+    })
+    return {
+      google: realGoogleItems.map((i) => i.title),
       suggest: shopping.data?.products.slice(0, 25).map((g) => ({ exact: g.label })) ?? [],
       news: news.data?.items.map((i) => i.title) ?? [],
-      social: viral.data?.flatMap((v) => v.items.slice(0, TOP).map((i) => i.title)) ?? [],
+      meta: metaTitles,
+      social: socialTitles,
       // De Apple solo cuentan los nombres completos de artistas y podcasts.
       apple: [
         ...(songs.data?.items.flatMap((i) => i.artist.split(/\s*(?:,|&|\sy\s|\sx\s|feat\.?)\s*/i)) ?? []),
         ...(podcasts.data?.items.map((i) => i.title) ?? []),
       ].map((name) => ({ exact: name })),
       youtube: youtube.data?.items.map((i) => i.title) ?? [],
-    }),
-    [google.data, shopping.data, news.data, viral.data, songs.data, podcasts.data, youtube.data],
-  )
-  // Coincidencias por palabras entre fuentes independientes (lo viral viene de medios, así que se excluye aquí para no duplicar Noticias).
-  const overlaps = useMemo(() => findOverlaps({ ...lists, social: [] }), [lists])
+    }
+  }, [realGoogleItems, shopping.data, news.data, viral.data, songs.data, podcasts.data, youtube.data])
+  // Coincidencias por palabras entre fuentes independientes (Meta y redes vienen de medios, así que se excluyen aquí para no duplicar Noticias).
+  const overlaps = useMemo(() => findOverlaps({ ...lists, social: [], meta: [] }), [lists])
   const strongOverlaps = useMemo(() => overlaps.filter((o) => o.word.includes(' ') || o.sources.length >= 3), [overlaps])
   const summary = useMemo(
     () =>
       buildSummary({
         lists,
-        google: isToday ? (google.data?.items ?? []) : [],
+        google: isToday || isMexico ? realGoogleItems : [],
         extra: strongOverlaps.map((o) => o.word),
         newsTitles: (news.data?.items ?? []).slice(0, 30).map((n) => topicFromHeadline(n.title)),
         period,
         days: p.days,
         limit: 30,
       }),
-    [lists, strongOverlaps, google.data, news.data, isToday, period, p.days],
+    [lists, strongOverlaps, realGoogleItems, news.data, isToday, isMexico, period, p.days],
   )
+
+  // Evidencia concreta por tema y fuente para el panel desplegable de "Principales tendencias".
+  const sourceMatches = useMemo(() => {
+    const gItems = realGoogleItems
+    const sProducts = shopping.data?.products?.slice(0, 25) ?? []
+    const nItems = news.data?.items ?? []
+    const songItems = songs.data?.items ?? []
+    const podItems = podcasts.data?.items ?? []
+    const ytItems = youtube.data?.items ?? []
+
+    const metaItems = []
+    const socialItems = []
+    ;(viral.data ?? []).forEach((v, idx) => {
+      const net = NETWORKS[idx]
+      const target = net?.id === 'facebook' || net?.id === 'instagram' ? metaItems : socialItems
+      for (const it of (v?.items ?? []).slice(0, TOP)) {
+        target.push({ ...it, networkName: net?.name ?? 'Red social' })
+      }
+    })
+
+    const out = {}
+    for (const t of summary) {
+      const topicNorm = normalize(t.topic)
+      const bySource = {}
+
+      const gHits = gItems
+        .filter((it) => mentions(t.topic, it.title) || mentions(it.title, t.topic))
+        .slice(0, 3)
+        .map((it) => ({
+          label: it.title,
+          meta: [
+            it.traffic > 0 ? `${searchesLabel(it.traffic)} ${period === 'dia' ? 'hoy' : period === 'semana' ? 'esta sem.' : 'este mes'}` : '',
+            it.statesCount > 0 ? `${it.statesCount} estados` : '',
+            it.news?.[0]?.title ?? '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          url: it.news?.[0]?.url || it.url,
+        }))
+      if (gHits.length) bySource.google = gHits
+
+      const nHits = nItems
+        .filter((it) => mentions(t.topic, it.title))
+        .slice(0, 3)
+        .map((it) => ({
+          label: it.title,
+          meta: [it.outlet, it.published ? timeAgo(it.published) : ''].filter(Boolean).join(' · '),
+          url: it.url,
+        }))
+      if (nHits.length) bySource.news = nHits
+
+      const mHits = metaItems
+        .filter((it) => mentions(t.topic, it.title))
+        .slice(0, 3)
+        .map((it) => ({
+          label: it.title,
+          meta: [it.networkName, it.outlet].filter(Boolean).join(' · '),
+          url: it.url,
+        }))
+      if (mHits.length) bySource.meta = mHits
+
+      const vHits = socialItems
+        .filter((it) => mentions(t.topic, it.title))
+        .slice(0, 3)
+        .map((it) => ({
+          label: it.title,
+          meta: [it.networkName, it.outlet].filter(Boolean).join(' · '),
+          url: it.url,
+        }))
+      if (vHits.length) bySource.social = vHits
+
+      const sugHits = sProducts
+        .filter((g) => normalize(g.label) === topicNorm)
+        .slice(0, 3)
+        .map((g) => ({
+          label: g.label,
+          meta: 'Producto en autocompletado',
+        }))
+      if (sugHits.length) bySource.suggest = sugHits
+
+      const appleHits = [
+        ...songItems
+          .filter((it) =>
+            it.artist
+              .split(/\s*(?:,|&|\sy\s|\sx\s|feat\.?)\s*/i)
+              .some((part) => normalize(part) === topicNorm),
+          )
+          .map((it) => ({ label: it.title, meta: `Canción · ${it.artist}`, url: it.url })),
+        ...podItems
+          .filter((it) => normalize(it.title) === topicNorm)
+          .map((it) => ({ label: it.title, meta: `Podcast · ${it.artist}`, url: it.url })),
+      ].slice(0, 3)
+      if (appleHits.length) bySource.apple = appleHits
+
+      const ytHits = ytItems
+        .filter((it) => mentions(t.topic, it.title))
+        .slice(0, 3)
+        .map((it) => ({
+          label: it.title,
+          meta: it.channel || 'Video en tendencia',
+          url: it.url,
+        }))
+      if (ytHits.length) bySource.youtube = ytHits
+
+      out[t.topic] = bySource
+    }
+    return out
+  }, [summary, realGoogleItems, shopping.data, news.data, viral.data, songs.data, podcasts.data, youtube.data, period])
   const others = []
   for (const o of strongOverlaps) {
     const inSummary = summary.some((t) => mentions(o.word, t.topic) || mentions(t.topic, o.word))
@@ -164,7 +326,7 @@ export default function PulseView({ period, setPeriod, onAnalyze, country: appCo
   // Aprovecha primero los titulares que ya vinieron en Google Trends o Google Noticias.
   const localHeadlines = useMemo(() => {
     const map = {}
-    const gItems = google.data?.items ?? []
+    const gItems = realGoogleItems
     const nItems = news.data?.items ?? []
     for (const t of summary) {
       const gHit = gItems.find((g) => g.news?.[0] && (mentions(t.topic, g.title) || mentions(g.title, t.topic)))
@@ -176,7 +338,7 @@ export default function PulseView({ period, setPeriod, onAnalyze, country: appCo
       if (nHit) map[t.topic] = nHit
     }
     return map
-  }, [summary, google.data, news.data])
+  }, [summary, realGoogleItems, news.data])
 
   const missingTopicsKey = useSettled(
     summary
@@ -267,9 +429,10 @@ export default function PulseView({ period, setPeriod, onAnalyze, country: appCo
     return {
       filename: `pulso-${fileSlug(region.label)}-${fileSlug(p.label)}-${stamp}.xlsx`,
       sheets: [
-        list('Principales tendencias', ['#', 'Tema', 'Estado', 'Categoría', 'Fuentes', 'Titular', 'Medio', 'Enlace'], summary.map((t, i) => {
+        list('Principales tendencias', ['#', 'Tema', 'Estado', 'Categoría', 'Fuentes', 'Detalle fuentes', 'Titular', 'Medio', 'Enlace'], summary.map((t, i) => {
           const h = headlinesData?.[t.topic]
-          return [i + 1, t.topic, STATUS[t.status].label, categoryLabel(topicCategory(t.topic, h?.title, overrides).category), t.sources.length, h?.title ?? '', h?.outlet ?? '', h?.url ?? '']
+          const detail = t.sources.map((s) => SOURCES[s]?.short ?? s).join(', ')
+          return [i + 1, t.topic, STATUS[t.status].label, categoryLabel(topicCategory(t.topic, h?.title, overrides).category), t.sources.length, detail, h?.title ?? '', h?.outlet ?? '', h?.url ?? '']
         })),
         ...(isMexico
           ? [
@@ -337,9 +500,13 @@ export default function PulseView({ period, setPeriod, onAnalyze, country: appCo
         title={SUMMARY_TITLE[period]}
         topics={summary}
         headlines={headlinesData}
+        sourceMatches={sourceMatches}
+        country={isMexico ? 'MX' : (scope || 'MX')}
+        period={period}
         others={others}
         loading={loadingAny}
         onAnalyze={onAnalyze}
+        withVolume={isMexico}
         categoryInfo={(t) => topicCategory(t.topic, headlinesData?.[t.topic]?.title, overrides)}
       />
 
@@ -445,14 +612,18 @@ export default function PulseView({ period, setPeriod, onAnalyze, country: appCo
           <RankList
             limit={15}
             onAnalyze={onAnalyze}
-            items={(google.data?.items ?? []).slice(0, TOP).map((it) => ({
+            items={(realGoogleItems.length ? realGoogleItems : (google.data?.items ?? [])).slice(0, TOP).map((it) => ({
               title: it.title,
               href: it.url,
               value: it.traffic ?? 0,
               valueLabel: it.traffic ? `${fmtCompact(it.traffic)}+` : '',
               meta: (
                 <>
-                  <Meta fixed>{timeAgo(it.started)}</Meta>
+                  {it.started ? (
+                    <Meta fixed>{timeAgo(it.started)}</Meta>
+                  ) : it.statesCount > 0 ? (
+                    <Meta fixed>{it.statesCount} estados</Meta>
+                  ) : null}
                   {(it.news?.[0]?.title ?? googleWhy.data?.[it.title]?.title) && (
                     <Meta>{it.news?.[0]?.title ?? googleWhy.data?.[it.title]?.title}</Meta>
                   )}
