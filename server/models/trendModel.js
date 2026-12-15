@@ -110,21 +110,21 @@ export async function bucketCounts(since, until, step) {
 export async function statesHours(keys, since, until) {
   if (keys == null) {
     const rows = await query(
-      `SELECT topic_key, geo, COUNT(*) AS hours FROM trend_samples WHERE sampled_at >= ? AND sampled_at < ? AND geo <> 'MX' GROUP BY topic_key, geo`,
+      `SELECT topic_key, geo, COUNT(*) AS hours, MAX(traffic) AS peak FROM trend_samples WHERE sampled_at >= ? AND sampled_at < ? AND geo <> 'MX' GROUP BY topic_key, geo`,
       [since, until],
     )
-    return rows.map((r) => ({ topicKey: r.topic_key, geo: r.geo, hours: Number(r.hours) }))
+    return rows.map((r) => ({ topicKey: r.topic_key, geo: r.geo, hours: Number(r.hours), peak: Number(r.peak ?? 0) }))
   }
   const out = []
   for (let i = 0; i < keys.length; i += 500) {
     const chunk = keys.slice(i, i + 500)
     const rows = await query(
-      `SELECT topic_key, geo, COUNT(*) AS hours FROM trend_samples
+      `SELECT topic_key, geo, COUNT(*) AS hours, MAX(traffic) AS peak FROM trend_samples
         WHERE sampled_at >= ? AND sampled_at < ? AND geo <> 'MX' AND topic_key IN (${chunk.map(() => '?').join(', ')})
         GROUP BY topic_key, geo`,
       [since, until, ...chunk],
     )
-    for (const r of rows) out.push({ topicKey: r.topic_key, geo: r.geo, hours: Number(r.hours) })
+    for (const r of rows) out.push({ topicKey: r.topic_key, geo: r.geo, hours: Number(r.hours), peak: Number(r.peak ?? 0) })
   }
   return out
 }

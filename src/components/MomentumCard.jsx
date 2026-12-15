@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CATEGORIES, categoryLabel } from '../lib/categories.js'
 import { estimateProfile } from '../lib/demographics.js'
-import { fmtInt, fmtPct, titleCase } from '../utils/format.js'
+import { fmtInt, fmtPct, searchesLabel, titleCase } from '../utils/format.js'
 import { MOMENTUM, MOMENTUM_ORDER } from '../lib/momentum.js'
 import { STATE_BY_CODE, STATES } from '../utils/geo/states.js'
 import DemographicsCard from './DemographicsCard.jsx'
@@ -121,6 +121,7 @@ export default function MomentumCard({ state, period, onAnalyze, overrides = {} 
                       ) : t.status === 'nuevo' ? (
                         <span className="up">Nuevo</span>
                       ) : null}
+                      {t.traffic > 0 && <strong style={{ fontSize: '12px', color: 'var(--text)' }}>{searchesLabel(t.traffic)}</strong>}
                       <small>{fmtInt(t.states.length)} estados</small>
                     </span>
                   </button>
@@ -131,6 +132,7 @@ export default function MomentumCard({ state, period, onAnalyze, overrides = {} 
               <div className="momentum-detail">
                 <div className="momentum-detail-head">
                   <h3>{titleCase(sel.title)}</h3>
+                  {sel.traffic > 0 && <span className="summary-cat">{searchesLabel(sel.traffic)}</span>}
                   {catOf(sel) !== 'otros' && <span className="summary-cat">{categoryLabel(catOf(sel))}</span>}
                   {onAnalyze && (
                     <button type="button" className="btn btn-sm no-print" onClick={() => onAnalyze(sel.title)}>

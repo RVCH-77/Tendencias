@@ -230,12 +230,12 @@ async function windowsOf(period) {
 }
 const publicMeta = ({ period, step, coverage, buckets, recentFrom, prevKnown, hours }) => ({ period, step, coverage, buckets, recentFrom, prevKnown, hours })
 
-// [{ topicKey, geo, hours }] → Map(topicKey → [{ code, hours }] de más a menos horas)
+// [{ topicKey, geo, hours, peak }] → Map(topicKey → [{ code, hours, peak }] de más a menos horas)
 function groupStates(rows) {
   const states = new Map()
   for (const s of rows) {
     const list = states.get(s.topicKey) ?? []
-    list.push({ code: s.geo, hours: s.hours })
+    list.push({ code: s.geo, hours: s.hours, peak: s.peak ?? 0 })
     states.set(s.topicKey, list)
   }
   for (const list of states.values()) list.sort((a, b) => b.hours - a.hours)
@@ -275,7 +275,9 @@ async function buildMovers(period) {
     if (m.recent === 0 && !w.prevKnown) continue // solo estuvo en un periodo anterior incompleto
     const t = info.get(key) ?? { title: key, news: null }
     const { category } = categoryService.categorize(overrides, { key, title: t.title, context: t.news?.title })
-    groups[m.status].push({ key, title: t.title, category, ...m, series: s, states: states.get(key) ?? [], news: t.news })
+    const stList = states.get(key) ?? []
+    const traffic = stList.reduce((acc, st) => acc + (st.peak ?? 0), 0)
+    groups[m.status].push({ key, title: t.title, category, ...m, traffic, series: s, states: stList, news: t.news })
   }
   // Orden dentro de cada grupo: lo que más se movió primero.
   const weight = {
