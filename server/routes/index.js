@@ -15,6 +15,7 @@ import * as compareController from '../controllers/compareController.js'
 import * as dataforseoController from '../controllers/dataforseoController.js'
 import * as feedsController from '../controllers/feedsController.js'
 import * as historyController from '../controllers/historyController.js'
+import * as metaController from '../controllers/metaController.js'
 import * as savedQueryController from '../controllers/savedQueryController.js'
 import * as usageController from '../controllers/usageController.js'
 import { loadSession, requirePermission } from '../middlewares/session.js'
@@ -105,6 +106,10 @@ const ROUTES = [
   route('POST', '/api/dataforseo/serp', readData, dataforseoController.serp),
   route('POST', '/api/dataforseo/autocomplete', readData, dataforseoController.autocomplete),
   route('POST', '/api/dataforseo/sentiment', readData, dataforseoController.sentiment),
+
+  // Meta Ad Library API (anuncios activos opcionales por tema)
+  route('GET', '/api/meta/status', readData, metaController.status),
+  route('GET', '/api/meta/ads', readData, metaController.ads),
 
   // Límite de consultas por día
   route('GET', '/api/usage', readData, usageController.status),

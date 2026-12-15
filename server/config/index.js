@@ -76,4 +76,8 @@ export const config = {
     trendsFallback: (process.env.DATAFORSEO_TRENDS_FALLBACK ?? 'on').toLowerCase() !== 'off',
     trendsPrimaryMx: (process.env.DATAFORSEO_TRENDS_PRIMARY_MX ?? 'on').toLowerCase() !== 'off',
   },
+  meta: {
+    accessToken: (process.env.META_ACCESS_TOKEN ?? '').trim(),
+    apiVersion: (process.env.META_API_VERSION ?? 'v21.0').trim() || 'v21.0',
+  },
 }
