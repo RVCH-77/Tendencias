@@ -12,11 +12,13 @@ import SaveQueryButton from '../components/SaveQueryButton.jsx'
 import SourceCard from '../components/SourceCard.jsx'
 import TopicDfsCard from '../components/TopicDfsCard.jsx'
 import TrendChart from '../components/TrendChart.jsx'
+import { Segmented } from '../components/ui.jsx'
 import useAsync from '../hooks/useAsync.js'
 import { analyzeSeries } from '../lib/analysis.js'
 import { categoryLabel } from '../lib/categories.js'
 import { topicCategory, useCategoryOverrides } from '../api/categoryApi.js'
 import { fetchComparison, pointDate } from '../api/compare.js'
+import { fetchKeywordsVolume, fetchLocalDiscover } from '../api/dataforseo.js'
 import { regionFor } from '../utils/geo/countries.js'
 import { mentions } from '../lib/crossref.js'
 import { today } from '../utils/dates.js'
@@ -168,6 +170,55 @@ function TopicResults({ topic, period, country = 'MX', onAnalyze, canEditCategor
     },
     [topic, country],
   )
+  const [chartUnit, setChartUnit] = useState('volume') // 'volume' | 'index'
+  const normKey = (s) =>
+    String(s ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim()
+
+  const relatedTexts = useMemo(() => (searches.data?.ranking ?? []).slice(0, 30).map((r) => r.text), [searches.data])
+  const relatedKey = relatedTexts.join('|')
+  const volumes = useAsync(
+    async (signal) => {
+      if (!isMexico) return null
+      const keywords = [topic, ...relatedTexts]
+      return fetchKeywordsVolume({ keywords }, signal).catch(() => null)
+    },
+    [topic, isMexico, relatedKey],
+    { enabled: Boolean(topic && isMexico && (searches.data || searches.error)) },
+  )
+  const volByText = useMemo(() => {
+    const map = new Map()
+    for (const item of volumes.data?.items ?? []) {
+      const k1 = normKey(item.title)
+      const k2 = normKey(item.keyword)
+      const vol = Number(item.searchVolume ?? 0)
+      if (k1) map.set(k1, vol)
+      if (k2 && !map.has(k2)) map.set(k2, vol)
+    }
+    return map
+  }, [volumes.data])
+  const topicVolume = volByText.get(normKey(topic)) ?? 0
+  const hasRealVolume = topicVolume > 0
+  const showVolumeSeries = hasRealVolume && chartUnit === 'volume'
+
+  // Histórico con mayor volumen real de búsqueda (Google Ads / DataForSEO)
+  const discover = useAsync(
+    async (signal) => {
+      if (!isMexico) return null
+      return fetchLocalDiscover({ seeds: [topic], limit: 30 }, signal)
+    },
+    [topic, isMexico],
+    { enabled: Boolean(topic && isMexico) },
+  )
+  const topHistorical = useMemo(
+    () => (discover.data?.items ?? []).filter((it) => (it.searchVolume ?? 0) > 0).slice(0, 30),
+    [discover.data],
+  )
+
   const news = useAsync((signal) => searchNews(topic, period, signal, region), [topic, period, country])
   const social = useAsync(
     (signal) => searchNewsQuery(`"${topic}" (TikTok OR Instagram OR viral OR tendencia OR trend)`, period, signal, region),
@@ -223,7 +274,20 @@ function TopicResults({ topic, period, country = 'MX', onAnalyze, canEditCategor
         header: ['Fecha', 'Interés (0-100)', 'Pico'],
         rows: (tr?.dates ?? []).map((d, i) => [d, tr.values[i], tr.analysis?.spikes.some((s) => s.date === d) ? 'Sí' : '']),
       },
-      { name: 'Qué busca la gente', header: ['Búsqueda', 'Puntaje'], rows: (searches.data?.ranking ?? []).map((r) => [r.text, r.score]) },
+      {
+        name: 'Qué busca la gente',
+        header: ['Búsqueda', 'Volumen mensual', 'Puntaje'],
+        rows: (searches.data?.ranking ?? []).map((r) => [r.text, volByText.get(normKey(r.text)) ?? null, r.score]),
+      },
+      ...(topHistorical.length
+        ? [
+            {
+              name: 'Mayor volumen histórico',
+              header: ['Búsqueda', 'Volumen mensual (Google Ads)', 'Competencia'],
+              rows: topHistorical.map((it) => [it.keyword || it.title, it.searchVolume, it.competition ?? '']),
+            },
+          ]
+        : []),
       { name: 'Notas en medios', header: ['Titular', 'Medio', 'Publicada', 'Enlace'], rows: newsItems.map((i) => [i.title, i.outlet, i.published?.toLocaleString('es-MX') ?? '', i.url]) },
       { name: 'Medios', header: ['Medio', 'Notas'], rows: outlets },
       { name: 'Redes sociales', header: ['Titular', 'Medio', 'Publicada', 'Enlace'], rows: socialItems.map((i) => [i.title, i.outlet, i.published?.toLocaleString('es-MX') ?? '', i.url]) },
@@ -258,10 +322,16 @@ function TopicResults({ topic, period, country = 'MX', onAnalyze, canEditCategor
       <div className="kpis">
         <Kpi
           id="google"
-          label="Google Trends · 90 días"
+          label={hasRealVolume ? 'Búsquedas mensuales (Google)' : 'Google Trends · 90 días'}
           loading={!trends.data && !trends.error}
-          value={tr?.hasData && tr.average != null ? `${fmtInt(tr.average)} / 100` : '—'}
-          sub={tr?.hasData ? 'interés promedio relativo' : 'Sin volumen suficiente'}
+          value={hasRealVolume ? `${fmtInt(topicVolume)} /mes` : tr?.hasData && tr.average != null ? `${fmtInt(tr.average)} / 100` : '—'}
+          sub={
+            hasRealVolume
+              ? `~${fmtInt(Math.round(topicVolume / 30))} /día · índice ${fmtInt(tr?.average)}/100`
+              : tr?.hasData
+                ? 'interés promedio relativo'
+                : 'Sin volumen suficiente'
+          }
         />
         <Kpi id="suggest" label="Búsquedas relacionadas" loading={!searches.data && !searches.error} value={fmtInt(searches.data?.ranking.length)} sub={`en Google ${region.label} (actual)`} />
         <Kpi
@@ -289,7 +359,11 @@ function TopicResults({ topic, period, country = 'MX', onAnalyze, canEditCategor
           id="google"
           span={2}
           title="Interés en el tiempo"
-          subtitle={`Google Trends · ${region.label} · 90 días (índice 0–100) · sombreado: ${p.text}`}
+          subtitle={
+            showVolumeSeries
+              ? `Google Trends + DataForSEO · ${region.label} · búsquedas diarias estimadas (base: ${fmtInt(topicVolume)} /mes) · sombreado: ${p.text}`
+              : `Google Trends · ${region.label} · 90 días (índice 0–100) · sombreado: ${p.text}`
+          }
           state={trends}
           updated={tr?.updated}
         >
@@ -297,34 +371,76 @@ function TopicResults({ topic, period, country = 'MX', onAnalyze, canEditCategor
             <p className="empty">Google Trends no reportó volumen suficiente para “{topic}” en {region.label} durante los últimos 90 días.</p>
           ) : (
             <>
-              <TrendChart
-                rows={tr.dates.map((date, i) => ({ date, v: tr.values[i] }))}
-                series={[{ key: 'v', label: 'Interés (0-100)', color: 'var(--src)' }]}
-                markers={{ v: new Set(tr.analysis?.spikes.map((s) => s.date)) }}
-                highlightFrom={tr.dates[Math.max(0, tr.dates.length - n)]}
-                height={300}
-              />
-              <div className="chart-foot">
-                <span>
-                  <strong>{tr.analysis?.spikes.length ?? 0}</strong> picos detectados
-                </span>
-                <span>
-                  Máximo <strong>{fmtInt(tr.analysis?.summary.max)}</strong> el {fmtDate(tr.analysis?.summary.maxDate)}
-                </span>
-                {tr.analysis?.halfLife != null && (
-                  <span>
-                    El interés bajó a la mitad en <strong>{tr.analysis.halfLife} {tr.analysis.halfLife === 1 ? 'día' : 'días'}</strong>
-                  </span>
-                )}
-              </div>
+              {hasRealVolume && (
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+                  <Segmented
+                    options={[
+                      { value: 'volume', label: 'Búsquedas est.' },
+                      { value: 'index', label: 'Índice (0–100)' },
+                    ]}
+                    value={chartUnit}
+                    onChange={setChartUnit}
+                  />
+                </div>
+              )}
+              {(() => {
+                const totalIdx = tr.values.reduce((acc, v) => acc + (v ?? 0), 0)
+                const total90d = topicVolume * 3
+                const chartRows = tr.dates.map((date, i) => ({
+                  date,
+                  v: showVolumeSeries && totalIdx > 0 ? Math.round(((tr.values[i] ?? 0) / totalIdx) * total90d) : tr.values[i],
+                }))
+                const peakVal = showVolumeSeries && totalIdx > 0 ? Math.round(((tr.analysis?.summary.max ?? 0) / totalIdx) * total90d) : tr.analysis?.summary.max
+                return (
+                  <>
+                    <TrendChart
+                      rows={chartRows}
+                      series={[
+                        {
+                          key: 'v',
+                          label: showVolumeSeries ? 'Búsquedas est. / día' : 'Interés (0-100)',
+                          color: 'var(--src)',
+                        },
+                      ]}
+                      markers={{ v: new Set(tr.analysis?.spikes.map((s) => s.date)) }}
+                      highlightFrom={tr.dates[Math.max(0, tr.dates.length - n)]}
+                      height={300}
+                    />
+                    <div className="chart-foot">
+                      {hasRealVolume && (
+                        <span>
+                          Volumen real: <strong>{fmtInt(topicVolume)} búsquedas/mes</strong>
+                        </span>
+                      )}
+                      <span>
+                        <strong>{tr.analysis?.spikes.length ?? 0}</strong> picos detectados
+                      </span>
+                      <span>
+                        Máximo <strong>{fmtInt(peakVal)}{showVolumeSeries ? ' búsquedas' : ''}</strong> el {fmtDate(tr.analysis?.summary.maxDate)}
+                      </span>
+                      {tr.analysis?.halfLife != null && (
+                        <span>
+                          El interés bajó a la mitad en <strong>{tr.analysis.halfLife} {tr.analysis.halfLife === 1 ? 'día' : 'días'}</strong>
+                        </span>
+                      )}
+                    </div>
+                  </>
+                )
+              })()}
             </>
           )}
         </SourceCard>
 
         <SourceCard
           id="suggest"
-          title="Qué busca la gente"
-          subtitle={`Autocompletado de Google · ${region.label}`}
+          title="Qué busca la gente (tiempo real)"
+          subtitle={`Autocompletado de Google${
+            volumes.data
+              ? ' · ordenado por volumen mensual (Google Ads)'
+              : volumes.loading
+                ? ' · consultando volumen mensual…'
+                : ''
+          } · ${region.label}`}
           note={period === 'dia' ? null : 'Solo actual'}
           state={searches.data || searches.error ? searches : undefined}
           updated={searches.data?.updated}
@@ -333,7 +449,20 @@ function TopicResults({ topic, period, country = 'MX', onAnalyze, canEditCategor
             <RankList
               limit={10}
               onAnalyze={onAnalyze}
-              items={searches.data.ranking.slice(0, 30).map((r) => ({ title: r.text, value: r.score }))}
+              items={searches.data.ranking
+                .slice(0, 30)
+                .map((r) => {
+                  const vol = volByText.get(normKey(r.text))
+                  const hasVol = volumes.data != null && vol != null
+                  return {
+                    title: r.text,
+                    score: r.score,
+                    vol: hasVol ? vol : -1,
+                    value: hasVol && vol > 0 ? vol : r.score,
+                    valueLabel: hasVol ? (vol > 0 ? `${fmtInt(vol)} /mes` : '< 10 /mes') : undefined,
+                  }
+                })
+                .sort((a, b) => (b.vol !== a.vol ? b.vol - a.vol : b.score - a.score))}
             />
           ) : (
             <div className="state">
@@ -344,6 +473,30 @@ function TopicResults({ topic, period, country = 'MX', onAnalyze, canEditCategor
             </div>
           )}
         </SourceCard>
+
+        {isMexico && (
+          <SourceCard
+            id="google"
+            title="Mayor volumen histórico"
+            subtitle="Google Ads (DataForSEO) · México · promedio mensual de búsquedas"
+            state={discover}
+            updated={discover.data?.updatedAt ? new Date(discover.data.updatedAt) : undefined}
+          >
+            {topHistorical.length ? (
+              <RankList
+                limit={10}
+                onAnalyze={onAnalyze}
+                items={topHistorical.map((it) => ({
+                  title: it.keyword || it.title,
+                  value: it.searchVolume,
+                  valueLabel: `${fmtInt(it.searchVolume)} /mes`,
+                }))}
+              />
+            ) : (
+              <p className="empty">Sin búsquedas históricas con volumen reportado para “{topic}”.</p>
+            )}
+          </SourceCard>
+        )}
 
         <SourceCard id="news" span={2} title="Cobertura en medios" subtitle={`Google Noticias · ${region.label} · ${p.text}`} state={news} updated={news.data?.updated}>
           {newsItems.length ? (

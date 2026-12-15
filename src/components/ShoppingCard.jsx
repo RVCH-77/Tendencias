@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import useAsync from '../hooks/useAsync.js'
+import useKeywordVolumes from '../hooks/useKeywordVolumes.js'
 import { fetchStoreTrends, storesFor } from '../lib/shopping.js'
 import RankList from './RankList.jsx'
 import SourceCard from './SourceCard.jsx'
@@ -36,6 +37,10 @@ export default function ShoppingCard({ shopping, note, onAnalyze, region }) {
   const storeData = storeState.data?.store === tab ? storeState.data : null
   const state = store ? { ...storeState, data: storeData } : shopping
   const groups = store ? storeData?.products : shopping.data?.[tab]
+  const topicOf = (g) => (store ? `${g.label} ${store.label}` : g.label)
+  const shown = useMemo(() => (groups ?? []).slice(0, 30), [groups])
+  const shownTexts = useMemo(() => shown.map(topicOf), [shown, store?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const vols = useKeywordVolumes(shownTexts, { enabled: region?.id === 'MX' })
 
   let body
   if (state.error && !state.data) body = <p className="empty">No se pudo cargar: {state.error.message}</p>
@@ -46,12 +51,13 @@ export default function ShoppingCard({ shopping, note, onAnalyze, region }) {
         <RankList
           limit={10}
           onAnalyze={tab === 'stores' ? undefined : onAnalyze}
-          barHint="Qué tan arriba y qué tan seguido aparece en las sugerencias de Google (no son ventas ni número de búsquedas)"
-          items={groups.slice(0, 30).map((g) => ({
+          barHint={vols.ready ? 'Volumen mensual de búsquedas (Google Ads)' : 'Qué tan arriba y qué tan seguido aparece en las sugerencias de Google (no son ventas ni número de búsquedas)'}
+          items={shown.map((g) => ({
             key: g.key,
             title: tab === 'stores' ? capitalize(g.label) : g.label,
-            topic: store ? `${g.label} ${store.label}` : g.label,
-            value: g.score,
+            topic: topicOf(g),
+            value: vols.ready && (vols.get(topicOf(g)) ?? 0) > 0 ? vols.get(topicOf(g)) : g.score,
+            valueLabel: vols.label(topicOf(g)),
             meta: (g.intents ?? []).map((intent) => (
               <span key={intent} className="badge">
                 {intent}

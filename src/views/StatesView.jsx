@@ -796,11 +796,22 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
                             </span>
                           </span>
                           <span className="topic-rank-count">
-                            {live
-                              ? `${searchesLabel(t.traffic)}/mes`
-                              : t.states.length === 1
-                                ? `Solo ${STATE_BY_CODE[t.states[0].code].short}`
-                                : `${t.states.length} estados`}
+                            {live ? (
+                              `${searchesLabel(t.traffic)}/mes`
+                            ) : (
+                              <>
+                                {t.traffic > 0 && (
+                                  <strong style={{ color: 'var(--text)', marginRight: 6 }}>
+                                    {searchesLabel(t.traffic)}
+                                  </strong>
+                                )}
+                                <span>
+                                  {t.states.length === 1
+                                    ? `Solo ${STATE_BY_CODE[t.states[0].code].short}`
+                                    : `${t.states.length} estados`}
+                                </span>
+                              </>
+                            )}
                           </span>
                         </button>
                       </li>
@@ -1044,41 +1055,53 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
             )}
           </Card>
 
-          <Card title={`Comparar con ${otherName}`} actions={<SelectField label="Comparar con" value={other} onChange={setOther} options={STATE_OPTIONS.filter((s) => s.value !== code)} />}>
-            {stateLoading || (live && otherDfs.loading && !otherDfs.data) ? (
-              <p className="empty">Cargando…</p>
-            ) : (
-              <>
-                <p className="note" style={{ marginBottom: '12px' }}>
-                  {two.both.length > 0
-                    ? `${state.name} y ${otherName} coinciden en ${two.both.length} ${two.both.length === 1 ? 'tema' : 'temas'}.`
-                    : `No coinciden en ningún tema en este momento: cada estado busca cosas distintas.`}
-                </p>
-                <div className="compare-cols">
-                  {[
-                    { title: `Solo en ${state.name}`, list: two.onlyA, tone: 'a' },
-                    { title: 'En los dos', list: two.both, tone: 'both' },
-                    { title: `Solo en ${otherName}`, list: two.onlyB, tone: 'b' },
-                  ].map((col) => (
-                    <div key={col.tone} className={`compare-col compare-${col.tone}`}>
-                      <h3>
-                        {col.title} <span>{col.list.length}</span>
-                      </h3>
-                      {col.list.length ? (
-                        <ul>
-                          {col.list.map((i) => (
-                            <li key={i.title}>{titleCase(i.title)}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="empty">Ninguno</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-          </Card>
+          <div style={{ gridColumn: '1 / -1' }}>
+            <Card title={`Comparar con ${otherName}`} actions={<SelectField label="Comparar con" value={other} onChange={setOther} options={STATE_OPTIONS.filter((s) => s.value !== code)} />}>
+              {stateLoading || (live && otherDfs.loading && !otherDfs.data) ? (
+                <p className="empty">Cargando…</p>
+              ) : (
+                <>
+                  <p className="note" style={{ marginBottom: '14px' }}>
+                    {two.both.length > 0
+                      ? `${state.name} y ${otherName} coinciden en ${two.both.length} ${two.both.length === 1 ? 'tema' : 'temas'}.`
+                      : `No coinciden en ningún tema en este momento: cada estado busca cosas distintas.`}
+                  </p>
+                  <div className="compare-cols">
+                    {[
+                      { title: `Solo en ${state.name}`, list: two.onlyA, tone: 'a' },
+                      { title: 'En los dos', list: two.both, tone: 'both' },
+                      { title: `Solo en ${otherName}`, list: two.onlyB, tone: 'b' },
+                    ].map((col) => (
+                      <div key={col.tone} className={`compare-col compare-${col.tone}`}>
+                        <h3>
+                          <span>{col.title}</span>
+                          <span className="compare-count">{col.list.length}</span>
+                        </h3>
+                        {col.list.length ? (
+                          <ol className="compare-list">
+                            {col.list.map((i, idx) => (
+                              <li key={i.title}>
+                                <span className="compare-idx">{idx + 1}</span>
+                                {onAnalyze ? (
+                                  <button type="button" className="compare-topic-btn" onClick={() => onAnalyze(i.title)}>
+                                    {titleCase(i.title)}
+                                  </button>
+                                ) : (
+                                  <span className="compare-topic-text">{titleCase(i.title)}</span>
+                                )}
+                              </li>
+                            ))}
+                          </ol>
+                        ) : (
+                          <p className="empty">Ninguno</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </Card>
+          </div>
 
           {/* Desglose a nivel Ciudad y Municipio */}
           <div style={{ gridColumn: '1 / -1', marginTop: '1.5rem' }}>

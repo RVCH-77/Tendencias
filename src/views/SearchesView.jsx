@@ -10,6 +10,7 @@ import { Segmented } from '../components/ui.jsx'
 import { regionFor } from '../utils/geo/countries.js'
 import { downloadCsv } from '../features/reports/csv.js'
 import { fmtInt } from '../utils/format.js'
+import useKeywordVolumes from '../hooks/useKeywordVolumes.js'
 import { expandQuery, summarize } from '../lib/suggest.js'
 import { registerQuery } from '../api/usage.js'
 
@@ -87,6 +88,9 @@ export default function SearchesView({ start, country = 'MX', setCountry, canSav
     )
 
   const groupItems = result ? result.ranking.filter((r) => r.groups.has(group)) : []
+  const top20 = useMemo(() => (result ? result.ranking.slice(0, 20) : []), [result])
+  const top20Texts = useMemo(() => top20.map((r) => r.text), [top20])
+  const vols = useKeywordVolumes(top20Texts, { enabled: result?.country === 'MX' })
 
   return (
     <div className="page">
@@ -168,7 +172,16 @@ export default function SearchesView({ start, country = 'MX', setCountry, canSav
                 </button>
               }
             >
-              <RankList onAnalyze={drillDown} barHint="Qué tan arriba y qué tan seguido aparece en las sugerencias de Google" items={result.ranking.slice(0, 20).map((r) => ({ title: r.text, value: r.score }))} />
+              <RankList
+                onAnalyze={drillDown}
+                barHint={vols.ready ? 'Volumen mensual de búsquedas (Google Ads)' : 'Qué tan arriba y qué tan seguido aparece en las sugerencias de Google'}
+                items={top20
+                  .map((r) => {
+                    const v = vols.get(r.text)
+                    return { title: r.text, score: r.score, vol: vols.ready && v != null ? v : -1, value: vols.ready && v > 0 ? v : r.score, valueLabel: vols.label(r.text) }
+                  })
+                  .sort((a, b) => (b.vol !== a.vol ? b.vol - a.vol : b.score - a.score))}
+              />
             </SourceCard>
             <SourceCard id="suggest" title="Palabras que acompañan al tema" subtitle="En cuántas búsquedas aparece cada una">
               <WordBars words={result.words.slice(0, 16)} />
