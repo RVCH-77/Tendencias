@@ -100,6 +100,7 @@ const ROUTES = [
   route('GET', '/api/dataforseo/locations', readData, dataforseoController.locations),
   route('GET', '/api/dataforseo/state-trends', readData, seeStates, dataforseoController.stateTrends),
   route('POST', '/api/dataforseo/state-municipalities-volume', readData, seeStates, dataforseoController.stateMunicipalitiesVolume),
+  route('POST', '/api/dataforseo/municipality-zones', readData, seeStates, dataforseoController.municipalityZones),
   route('POST', '/api/dataforseo/volume', readData, dataforseoController.volume),
   route('POST', '/api/dataforseo/discover', readData, dataforseoController.discover),
   route('POST', '/api/dataforseo/demography', readData, dataforseoController.demography),

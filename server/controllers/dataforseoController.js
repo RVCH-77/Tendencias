@@ -209,3 +209,36 @@ export async function stateMunicipalitiesVolume(req, res) {
   await usageService.register(req.user, 'busqueda', subject)
   sendJson(res, 200, result)
 }
+
+export async function municipalityZones(req, res) {
+  let body
+  try {
+    body = await readJson(req, 8_192)
+  } catch {
+    throw badRequest('Solicitud no válida')
+  }
+  const stateCode = String(body.stateCode ?? '').trim().toUpperCase()
+  const municipalityName = String(body.municipalityName ?? '').trim()
+  if (!STATE_BY_CODE[stateCode]) throw badRequest('Estado no válido')
+  if (!municipalityName) throw badRequest('Selecciona un municipio')
+
+  const includeDfsVolume = Boolean(body.includeDfsVolume)
+  const subject = `zones:${stateCode}:${municipalityName.toLowerCase()}`
+  if (includeDfsVolume) {
+    await usageService.ensureAllowed(req.user, 'busqueda', subject)
+  }
+
+  const result = await dataforseoService.getMunicipalityZones({
+    stateCode,
+    municipalityName,
+    municipalityId: body.municipalityId || null,
+    locationName: body.locationName || null,
+    topic: body.topic || '',
+    includeDfsVolume,
+  })
+
+  if (includeDfsVolume) {
+    await usageService.register(req.user, 'busqueda', subject)
+  }
+  sendJson(res, 200, result)
+}

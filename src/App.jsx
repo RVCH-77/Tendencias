@@ -109,6 +109,10 @@ export default function App({ user, onLogout, onNewRecoveryCode }) {
     setTopic(t)
     go('tema')
   }
+  const openState = (stateCode) => {
+    setStatesStart({ state: stateCode, n: Date.now() })
+    go('estados')
+  }
 
   return (
     <div className="shell">
@@ -200,6 +204,7 @@ export default function App({ user, onLogout, onNewRecoveryCode }) {
                       country={country}
                       setCountry={setCountry}
                       onAnalyze={allowed('tema') ? analyze : undefined}
+                      onOpenState={allowed('estados') ? openState : undefined}
                     />
                   }
                 />
@@ -260,6 +265,7 @@ export default function App({ user, onLogout, onNewRecoveryCode }) {
                       canSave={canSave}
                       canEditCategories={canEditCategories}
                       onAnalyze={allowed('tema') ? analyze : undefined}
+                      onOpenPulse={allowed('pulso') ? () => go('pulso') : undefined}
                     />
                   }
                 />

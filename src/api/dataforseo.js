@@ -112,3 +112,17 @@ export async function fetchStateMunicipalitiesVolume({ keyword, stateCode, limit
   notifyUsage()
   return data
 }
+
+export async function fetchMunicipalityZones(
+  { stateCode, municipalityName, municipalityId = null, locationName = null, topic = '', includeDfsVolume = false },
+  signal,
+) {
+  const data = await request('/api/dataforseo/municipality-zones', {
+    method: 'POST',
+    signal,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ stateCode, municipalityName, municipalityId, locationName, topic, includeDfsVolume }),
+  })
+  if (includeDfsVolume) notifyUsage()
+  return data
+}

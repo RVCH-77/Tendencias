@@ -9,14 +9,18 @@ import {
 } from '../../utils/geo/geoHierarchy.js'
 import { PRIORITY_PLATFORMS } from '../search/index.js'
 import ReportModal from '../reports/ReportModal.jsx'
+import MunicipalityZonesCard from '../../components/MunicipalityZonesCard.jsx'
 import PulseView from '../../views/PulseView.jsx'
 import PulseCategoriesPanel from './PulseCategoriesPanel.jsx'
 
-export default function PulseWorkspace({ period, setPeriod, country, setCountry, onAnalyze }) {
+export default function PulseWorkspace({ period, setPeriod, country, setCountry, onAnalyze, onOpenState }) {
   const filters = useFiltersStore()
   const [reportOpen, setReportOpen] = useState(false)
   const [alertsEnabled, setAlertsEnabled] = useState(true)
   const [liveAlerts, setLiveAlerts] = useState([])
+  const [liveCategories, setLiveCategories] = useState([])
+  const [livePulseData, setLivePulseData] = useState({ summary: [], headlines: {}, movers: [] })
+  const [liveZones, setLiveZones] = useState(null)
   const [states, setStates] = useState(() => getStatesForCountry(filters.country))
 
   useEffect(() => {
@@ -157,11 +161,51 @@ export default function PulseWorkspace({ period, setPeriod, country, setCountry,
         </div>
       </section>
 
-      <PulseCategoriesPanel period={period} onAlertsChange={setLiveAlerts} />
+      <PulseCategoriesPanel
+        period={period}
+        onAlertsChange={setLiveAlerts}
+        onCategoriesChange={setLiveCategories}
+      />
 
-      <PulseView period={period} setPeriod={setPeriod} country={country} setCountry={handleCountry} onAnalyze={onAnalyze} />
+      {filters.country === 'MX' && filters.state && filters.city && (
+        <div style={{ marginBottom: 24 }}>
+          <MunicipalityZonesCard
+            stateCode={filters.state}
+            municipality={{ id: filters.city, name: filters.city }}
+            onAnalyze={onAnalyze}
+            onPickNeighborhood={(nb) => filtersStore.setState({ city: nb.name })}
+            onDataChange={setLiveZones}
+          />
+        </div>
+      )}
 
-      {reportOpen && <ReportModal contextLabel="Pulso" onClose={() => setReportOpen(false)} />}
+      <PulseView
+        period={period}
+        setPeriod={setPeriod}
+        country={country}
+        setCountry={handleCountry}
+        onAnalyze={onAnalyze}
+        onReportDataChange={setLivePulseData}
+        onOpenState={(stateCode) => {
+          filtersStore.setState({ country: 'MX', state: stateCode })
+          onOpenState?.(stateCode)
+        }}
+      />
+
+      {reportOpen && (
+        <ReportModal
+          contextLabel="Pulso"
+          liveData={{
+            categories: liveCategories,
+            alerts: liveAlerts,
+            summary: livePulseData.summary,
+            headlines: livePulseData.headlines,
+            movers: livePulseData.movers,
+            zones: liveZones,
+          }}
+          onClose={() => setReportOpen(false)}
+        />
+      )}
     </div>
   )
 }

@@ -23,9 +23,16 @@ import {
   STATE_DFS_NAME,
   stateCentroid,
 } from '../../src/utils/geo/mxLocations.js'
+import {
+  buildMunicipalityZones,
+  cleanMunicipalityName,
+  extractZoneTopics,
+  matchNeighborhoodsForMunicipality,
+} from '../../src/utils/geo/municipalityZones.js'
 import { STATE_BY_CODE, STATES } from '../../src/utils/geo/states.js'
 import { config } from '../config/index.js'
 import { AppError, badRequest } from '../utils/errors.js'
+import { getFeed } from './feedsService.js'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -207,9 +214,11 @@ function parseRawMxLocations(rawItems) {
   }
 
   const liveByState = Object.fromEntries(STATES.map((s) => [s.code, []]))
+  const neighborhoodsByState = Object.fromEntries(STATES.map((s) => [s.code, []]))
+  const postalCodesCountByState = Object.fromEntries(STATES.map((s) => [s.code, 0]))
   for (const it of rawItems) {
     const type = String(it.location_type ?? '')
-    if (type === 'Country' || type === 'State' || type === 'Province' || type === 'Postal Code') continue
+    if (type === 'Country' || type === 'State' || type === 'Province') continue
     let st = codeToState.get(it.location_code_parent) ?? null
     if (!st && it.location_code_parent && byCode.has(it.location_code_parent)) {
       const parent = byCode.get(it.location_code_parent)
@@ -219,19 +228,30 @@ function parseRawMxLocations(rawItems) {
     if (!st && parts.length >= 3) {
       st = matchStateCode(parts[parts.length - 2])
     }
+    if (!st && parts.length >= 2) {
+      st = matchStateCode(parts[parts.length - 2])
+    }
     if (!st || !liveByState[st]) continue
-    liveByState[st].push({
+    if (type === 'Postal Code') {
+      postalCodesCountByState[st] = (postalCodesCountByState[st] ?? 0) + 1
+      continue
+    }
+    const entry = {
       name: parts[0],
       locationName: it.location_name,
       locationCode: it.location_code,
       locationType: type,
       stateCode: st,
-    })
+    }
+    if (type === 'Neighborhood' || type === 'Borough') {
+      neighborhoodsByState[st].push(entry)
+    }
+    liveByState[st].push(entry)
   }
 
   const byState = Object.fromEntries(STATES.map((s) => [s.code, mergeMunicipalities(s.code, liveByState[s.code])]))
   const totalMunicipalities = Object.values(byState).reduce((n, list) => n + list.length, 0)
-  return { stateCodes, byState, totalMunicipalities }
+  return { stateCodes, byState, neighborhoodsByState, postalCodesCountByState, totalMunicipalities }
 }
 
 function loadDiskLocations() {
@@ -945,5 +965,160 @@ export async function getSentiment({ keyword: rawKeyword }, now = Date.now()) {
   }
   if (sentCache.size >= 300) sentCache.delete(sentCache.keys().next().value)
   sentCache.set(key, { at: Date.now(), result })
+  return { ...result, cached: false }
+}
+
+// ---------------------------------------------------------------- Tendencias por zona de un municipio
+const zonesCache = new Map() // key → { at, result }
+
+function decodeXmlEntities(str = '') {
+  return String(str)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .trim()
+}
+
+function parseRssItems(xml = '', limit = 10) {
+  const out = []
+  const re = /<item\b[^>]*>([\s\S]*?)<\/item>/gi
+  let m
+  while ((m = re.exec(xml)) !== null && out.length < limit) {
+    const block = m[1]
+    const getTag = (tag) => {
+      const tm = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i').exec(block)
+      return tm ? decodeXmlEntities(tm[1]) : ''
+    }
+    const rawTitle = getTag('title')
+    const source = getTag('source')
+    const suffix = source ? ` - ${source}` : ''
+    const title = suffix && rawTitle.endsWith(suffix)
+      ? rawTitle.slice(0, -suffix.length).trim()
+      : rawTitle.includes(' - ')
+        ? rawTitle.slice(0, rawTitle.lastIndexOf(' - ')).trim()
+        : rawTitle
+    const url = getTag('link')
+    const pubDate = getTag('pubDate')
+    if (title) {
+      out.push({ title, source, url, publishedAt: pubDate || null })
+    }
+  }
+  return out
+}
+
+async function fetchZoneNews(newsQuery) {
+  try {
+    const qs = `/api/gnews/search?q=${encodeURIComponent(`${newsQuery} when:7d`)}&hl=es-419&gl=MX&ceid=MX:es-419`
+    const res = await getFeed(qs)
+    if (!res?.entry?.body) return []
+    return parseRssItems(res.entry.body, 8)
+  } catch {
+    return []
+  }
+}
+
+export async function getMunicipalityZones(
+  { stateCode, municipalityName, municipalityId = null, locationName = null, topic = '', includeDfsVolume = false },
+  now = Date.now(),
+) {
+  if (!stateCode || !STATE_BY_CODE[stateCode]) throw badRequest('Estado no válido')
+  const cleanName = cleanMunicipalityName(municipalityName)
+  if (!cleanName) throw badRequest('Selecciona un municipio válido')
+
+  const stateName = STATE_BY_CODE[stateCode].name
+  const cacheKey = `${stateCode}|${normLocKey(cleanName)}|${normLocKey(topic)}|${includeDfsVolume ? 'dfs' : 'free'}`
+  const hit = zonesCache.get(cacheKey)
+  if (hit && now - hit.at < 10 * MINUTE) return { ...hit.result, cached: true }
+
+  const locs = await getMxLocations(now)
+  const stateNeighborhoods = locs.neighborhoodsByState?.[stateCode] ?? []
+  const postalCodesCount = locs.postalCodesCountByState?.[stateCode] ?? 0
+  const matchedNeighborhoods = matchNeighborhoodsForMunicipality(stateNeighborhoods, cleanName)
+
+  const zoneDefs = buildMunicipalityZones({ municipalityName: cleanName, stateName, stateCode, topic })
+
+  // 1. Noticias y temas por zona (Google News RSS gratis, con caché de 10 min en feedsService).
+  const newsLists = await Promise.all(zoneDefs.map((z) => fetchZoneNews(z.newsQuery)))
+
+  // 2. Volumen real por zona (opcional, 1 sola consulta en lote a DataForSEO, caché 24 h).
+  let dfsByKeyword = new Map()
+  let dfsCost = 0
+  let dfsError = null
+  let dfsUsed = false
+  if (includeDfsVolume && isConfigured() && !locs.verifyRequired) {
+    try {
+      const volRes = await measureKeywordsVolume(
+        {
+          keywords: zoneDefs.map((z) => z.dfsKeyword),
+          stateCode,
+          municipalityId,
+          locationName,
+        },
+        now,
+      )
+      dfsCost = volRes.cost ?? 0
+      dfsUsed = true
+      for (const it of volRes.items ?? []) {
+        dfsByKeyword.set(cleanAdsKeyword(it.title || it.keyword), it)
+      }
+    } catch (e) {
+      dfsError = e.message
+    }
+  }
+
+  const maxNews = Math.max(1, ...newsLists.map((l) => l.length))
+  const maxVol = Math.max(0, ...zoneDefs.map((z) => dfsByKeyword.get(cleanAdsKeyword(z.dfsKeyword))?.searchVolume ?? 0))
+
+  const zones = zoneDefs.map((z, idx) => {
+    const news = newsLists[idx] ?? []
+    const topics = extractZoneTopics(news, cleanName, 8)
+    const dfsItem = dfsByKeyword.get(cleanAdsKeyword(z.dfsKeyword)) ?? null
+    const searchVolume = dfsItem?.searchVolume ?? null
+    const activityScore = dfsUsed && maxVol > 0
+      ? Math.round(((searchVolume ?? 0) / maxVol) * 100)
+      : news.length > 0
+        ? Math.round((news.length / maxNews) * 100)
+        : 0
+    return {
+      id: z.id,
+      label: z.label,
+      shortLabel: z.shortLabel,
+      description: z.description,
+      color: z.color,
+      dfsKeyword: z.dfsKeyword,
+      searchVolume,
+      activityScore,
+      newsCount: news.length,
+      topics,
+      news,
+    }
+  })
+
+  const result = {
+    stateCode,
+    stateName,
+    municipalityId,
+    municipalityName: cleanName,
+    topic: String(topic ?? '').trim(),
+    dfsUsed,
+    dfsCost,
+    dfsError,
+    postalCodesCount,
+    neighborhoods: matchedNeighborhoods.map((n) => ({
+      id: `dfs:${n.locationCode}`,
+      name: n.name,
+      locationCode: n.locationCode,
+      locationName: n.locationName,
+      locationType: n.locationType,
+    })),
+    zones,
+    updatedAt: Date.now(),
+  }
+
+  if (zonesCache.size >= 200) zonesCache.delete(zonesCache.keys().next().value)
+  zonesCache.set(cacheKey, { at: Date.now(), result })
   return { ...result, cached: false }
 }

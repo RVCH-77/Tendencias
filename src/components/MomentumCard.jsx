@@ -38,7 +38,7 @@ function Evolution({ series }) {
  * máximo, estables, en disminución y perdiendo relevancia, con su evolución y en qué estados.
  * `state` = useAsync(fetchMovers).
  */
-export default function MomentumCard({ state, period, onAnalyze, overrides = {} }) {
+export default function MomentumCard({ state, period, onAnalyze, onSelectState, overrides = {} }) {
   const [tabChoice, setTab] = useState(null) // null = el primer grupo con temas
   const [picked, setPicked] = useState(null)
   const [cat, setCat] = useState('') // filtro por categoría ('' = todas)
@@ -55,7 +55,8 @@ export default function MomentumCard({ state, period, onAnalyze, overrides = {} 
   const levels = Object.fromEntries((sel?.states ?? []).map((s) => [s.code, s.hours >= maxHours / 2 ? 2 : 1]))
   const describe = (code) => {
     const hit = sel?.states.find((s) => s.code === code)
-    return `${STATE_BY_CODE[code].name}: ${hit ? `${fmtInt(hit.hours)} h en tendencia` : 'no fue tendencia'}`
+    const base = `${STATE_BY_CODE[code].name}: ${hit ? `${fmtInt(hit.hours)} h en tendencia` : 'no fue tendencia'}`
+    return onSelectState ? `${base} · Clic: ver estado y sus municipios` : base
   }
 
   let body
@@ -141,7 +142,12 @@ export default function MomentumCard({ state, period, onAnalyze, overrides = {} 
                   )}
                 </div>
                 <Evolution series={sel.series} />
-                <MexicoMap levels={levels} describe={describe} label={`Dónde fue tendencia ${sel.title}`} />
+                <MexicoMap
+                  levels={levels}
+                  describe={describe}
+                  onSelect={onSelectState}
+                  label={`Dónde fue tendencia ${sel.title}`}
+                />
                 <p className="muted small">
                   {sel.states.length
                     ? `${sel.states.length} de ${STATES.length} estados: ${sel.states.slice(0, 5).map((s) => STATE_BY_CODE[s.code].name).join(', ')}${sel.states.length > 5 ? '…' : ''}`

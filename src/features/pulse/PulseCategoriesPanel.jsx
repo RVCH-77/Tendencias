@@ -45,7 +45,7 @@ function Kpi({ label, value, sub }) {
   )
 }
 
-export default function PulseCategoriesPanel({ period = 'dia', onAlertsChange }) {
+export default function PulseCategoriesPanel({ period = 'dia', onAlertsChange, onCategoriesChange }) {
   const state = useAsync((signal) => fetchCategoriesHistory(period, signal), [period])
   const data = state.data
   const [picked, setPicked] = useState(null)
@@ -57,9 +57,9 @@ export default function PulseCategoriesPanel({ period = 'dia', onAlertsChange })
 
   // Evalúa alertas reales por influencia de categoría y notifica a PulseWorkspace.
   useEffect(() => {
-    if (!onAlertsChange) return
     if (!cats.length || !total?.recent) {
-      onAlertsChange([])
+      onAlertsChange?.([])
+      onCategoriesChange?.([])
       return
     }
     const prevTotal = total.prev ?? 0
@@ -67,8 +67,14 @@ export default function PulseCategoriesPanel({ period = 'dia', onAlertsChange })
       id: c.id,
       label: categoryLabel(c.id),
       sharePct: (c.recent / total.recent) * 100,
+      prevSharePct: prevTotal > 0 ? ((c.prev ?? 0) / prevTotal) * 100 : null,
+      changePct: c.change != null ? c.change * 100 : 0,
       growthPct: c.change != null ? c.change * 100 : 0,
+      recent: c.recent,
+      prev: c.prev ?? 0,
     }))
+    onCategoriesChange?.(currentSnapshot)
+    if (!onAlertsChange) return
     const prevSnapshot =
       prevTotal > 0
         ? cats.map((c) => ({
@@ -78,7 +84,7 @@ export default function PulseCategoriesPanel({ period = 'dia', onAlertsChange })
           }))
         : []
     onAlertsChange(evaluateCategoryInfluenceAlerts(currentSnapshot, prevSnapshot))
-  }, [cats, onAlertsChange, total])
+  }, [cats, onAlertsChange, onCategoriesChange, total])
 
   const rows = useMemo(() => {
     if (!data?.buckets?.length) return []

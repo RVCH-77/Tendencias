@@ -131,7 +131,7 @@
 .mode-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin: 16px 24px 0;
+  margin: 16px 24px 20px;
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   overflow: hidden;
@@ -512,7 +512,7 @@
     padding: 10px 14px;
   }
   .mode-tabs {
-    margin: 12px 14px 0;
+    margin: 12px 14px 16px;
   }
   .ws-card {
     margin: 12px 14px;

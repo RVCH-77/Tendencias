@@ -112,11 +112,113 @@ export function toCsv(header, rows) {
 }
 
 export function downloadCsv(filename, header, rows) {
-  const blob = new Blob(['﻿' + toCsv(header, rows)], { type: 'text/csv;charset=utf-8' })
+  const blob = new Blob(['\ufeff' + toCsv(header, rows)], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = filename
   a.click()
   URL.revokeObjectURL(url)
+}
+
+// Genera un CSV analítico estructurado (multi-sección) con los datos reales seleccionados.
+export function buildRichReportCsv(report) {
+  const lines = []
+  const pushSection = (heading, header, rows) => {
+    lines.push(toCsv([`=== ${heading} ===`], []))
+    if (header?.length) lines.push(toCsv(header, rows))
+    else lines.push(...rows.map((r) => toCsv(r, [])))
+    lines.push('')
+  }
+
+  // Encabezado ejecutivo
+  pushSection('REPORTE EJECUTIVO', ['Campo', 'Valor'], [
+    ['Título', report.title],
+    ['Subtítulo', report.subtitle],
+    ...(report.executiveSummary ? [['Síntesis ejecutiva', report.executiveSummary]] : []),
+    ...(report.notes ? [['Notas', report.notes]] : []),
+    ...report.metaRows,
+  ])
+
+  if (report.sections.summaryKpis && report.kpis.length) {
+    pushSection(
+      'INDICADORES CLAVE (KPIs)',
+      ['Indicador', 'Valor', 'Detalle'],
+      report.kpis.map((k) => [k.label, k.value, k.sub]),
+    )
+  }
+
+  if (report.sections.alertsAndMeta && report.alerts.length) {
+    pushSection(
+      'ALERTAS ACTIVAS',
+      ['Severidad', 'Alerta', 'Detalle'],
+      report.alerts.map((a) => [a.severity, a.title, a.detail]),
+    )
+  }
+
+  if (report.sections.categoryChart && report.categories.length) {
+    pushSection(
+      'CATEGORÍAS',
+      ['Posicion', 'Categoria', 'Participacion_Pct', 'Participacion_Anterior_Pct', 'Variacion_Pct', 'Estados_Hora'],
+      report.categories.map((c) => [
+        c.rank,
+        c.label,
+        Number(c.sharePct.toFixed(1)),
+        c.prevSharePct != null ? Number(c.prevSharePct.toFixed(1)) : '',
+        c.changePct != null ? Number(c.changePct.toFixed(1)) : '',
+        Math.round(c.recent),
+      ]),
+    )
+  }
+
+  if (report.sections.topicsTable && report.topics.length) {
+    const header = [
+      'Posicion', 'Tema', 'Categoria', 'Estado', 'Fuentes_Count', 'Trafico_Aprox',
+      'Variacion_Pct', 'Estados_Count', 'Principales_Estados', 'Descripcion_Contexto', 'Titular', 'Medio',
+    ]
+    if (report.includeLinks) header.push('Enlace')
+    pushSection(
+      'TEMAS Y TENDENCIAS',
+      header,
+      report.topics.map((t) => {
+        const row = [
+          t.rank, t.topic, t.category, t.status, t.sourcesCount, t.traffic ?? '',
+          t.changePct ?? '', t.statesCount ?? '', t.statesText, t.description || '', t.headline, t.outlet,
+        ]
+        if (report.includeLinks) row.push(t.url)
+        return row
+      }),
+    )
+  }
+
+  if (report.sections.demographicsEstimated) {
+    const d = report.demographics
+    pushSection('DEMOGRAFIA ESTIMADA (ENDUTIH / INEGI)', ['Tipo', 'Segmento', 'Porcentaje_Pct'], [
+      ['Sexo', 'Hombres', d.menPct],
+      ['Sexo', 'Mujeres', d.womenPct],
+      ...d.ages.map((a) => ['Edad', a.bracket, a.pct]),
+    ])
+  }
+
+  if (report.sections.zonesBreakdown && report.zones.length) {
+    pushSection(
+      `ZONAS MUNICIPALES (${report.zonesMunicipality || report.geoLabel})`,
+      ['Zona', 'Actividad_Pct', 'Notas_Recientes', 'Volumen_Mensual', 'Temas_Detectados'],
+      report.zones.map((z) => [z.label, z.activityScore, z.newsCount, z.searchVolume ?? '', z.topTopics]),
+    )
+  }
+
+  return lines.join('\n')
+}
+
+export function downloadRichReportCsv(filename, report) {
+  const blob = new Blob(['\ufeff' + buildRichReportCsv(report)], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

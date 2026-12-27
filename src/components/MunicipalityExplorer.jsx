@@ -51,6 +51,7 @@ export default function MunicipalityExplorer({
   defaultSeed = '',
   defaultMode = 'tendencias',
   pickedMunicipality = null, // { id, name } elegido en el submapa municipal
+  onMunicipalitySelect,
   onAnalyze,
 }) {
   const [selectedState, setSelectedState] = useState(initialStateCode || 'MX-JAL')
@@ -400,7 +401,16 @@ export default function MunicipalityExplorer({
             <span>
               Municipio / Alcaldía / Ciudad de {stateName} ({municipalities.length})
             </span>
-            <select className="select" value={municipalityId} onChange={(e) => setMunicipalityId(e.target.value)}>
+            <select
+              className="select"
+              value={municipalityId}
+              onChange={(e) => {
+                const nextId = e.target.value
+                setMunicipalityId(nextId)
+                const found = municipalities.find((m) => m.id === nextId)
+                if (found) onMunicipalitySelect?.(found)
+              }}
+            >
               {municipalities.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}

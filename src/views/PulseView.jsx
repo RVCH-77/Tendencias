@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import CountryRegionsCard from '../components/CountryRegionsCard.jsx'
 import CountrySelect from '../components/CountrySelect.jsx'
 import ExportButtons from '../components/ExportButtons.jsx'
@@ -94,7 +94,7 @@ const SCOPE_OPTIONS = [
   { value: '', label: '🌐 Mundial' },
 ]
 
-export default function PulseView({ period, setPeriod, onAnalyze, country: appCountry, setCountry: setAppCountry }) {
+export default function PulseView({ period, setPeriod, onAnalyze, onOpenState, onReportDataChange, country: appCountry, setCountry: setAppCountry }) {
   const [localScope, setLocalScope] = useState('MX')
   const scope = appCountry !== undefined ? appCountry : localScope
   const setScope = setAppCountry ?? setLocalScope
@@ -354,6 +354,23 @@ export default function PulseView({ period, setPeriod, onAnalyze, country: appCo
   )
   const headlinesData = useMemo(() => ({ ...(fetchedHeadlines.data ?? {}), ...localHeadlines }), [fetchedHeadlines.data, localHeadlines])
 
+  useEffect(() => {
+    if (!onReportDataChange) return
+    const enrichedSummary = summary.map((t) => {
+      const cat = topicCategory(t.topic, headlinesData?.[t.topic]?.title, overrides)
+      return {
+        ...t,
+        category: cat.category,
+        categoryLabel: categoryLabel(cat.category),
+      }
+    })
+    onReportDataChange({
+      summary: enrichedSummary,
+      headlines: headlinesData,
+      movers: movers.data?.topics ?? [],
+    })
+  }, [onReportDataChange, summary, headlinesData, movers.data, overrides])
+
   // El "por qué" de cada búsqueda de Google Tendencias que no traiga nota embebida.
   const googleMissingKey = (google.data?.items ?? [])
     .slice(0, TOP)
@@ -598,7 +615,7 @@ export default function PulseView({ period, setPeriod, onAnalyze, country: appCo
         </div>
       )}
 
-      {isMexico && <MomentumCard state={movers} period={period} onAnalyze={onAnalyze} overrides={overrides} />}
+      {isMexico && <MomentumCard state={movers} period={period} onAnalyze={onAnalyze} onSelectState={onOpenState} overrides={overrides} />}
 
       <Section icon="search" title="Lo que se busca">
         <SourceCard

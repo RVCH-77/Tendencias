@@ -5,9 +5,11 @@ import CountrySelect from '../components/CountrySelect.jsx'
 import CountryTrendsPanel from '../components/CountryTrendsPanel.jsx'
 import ColumnChart from '../components/ColumnChart.jsx'
 import ExportButtons from '../components/ExportButtons.jsx'
+import ReportModal from '../features/reports/ReportModal.jsx'
 import Icon from '../components/Icon.jsx'
 import MexicoMap from '../components/MexicoMap.jsx'
 import MunicipalityExplorer from '../components/MunicipalityExplorer.jsx'
+import MunicipalityZonesCard from '../components/MunicipalityZonesCard.jsx'
 import WorldMap, { COUNTRY_BY_CODE } from '../components/WorldMap.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import SaveQueryButton from '../components/SaveQueryButton.jsx'
@@ -22,6 +24,7 @@ import { compareStates, compareTwo, searchTopics, topicKey, uniqueTopics } from 
 import { STATE_BY_CODE, STATES } from '../utils/geo/states.js'
 import { timeAgo } from '../utils/time.js'
 import { STATE_PERIODS, fetchStatesHistory, fetchTopicHistory } from '../api/trendHistory.js'
+import { filtersStore } from '../stores/filtersStore.js'
 import { fileSlug } from '../features/reports/xlsx.js'
 import { CATEGORIES, categoryLabel } from '../lib/categories.js'
 import { topicCategory, useCategoryOverrides } from '../api/categoryApi.js'
@@ -158,7 +161,7 @@ const SCOPE_OPTIONS = [
 
 // `start`: { state, compare } con los que arranca (al abrirla desde Mis consultas); si no, los
 // últimos que eligió en este navegador.
-export default function StatesView({ start, canSave, onAnalyze, country: appCountry = 'MX', setCountry: setAppCountry }) {
+export default function StatesView({ start, canSave, onAnalyze, onOpenPulse, country: appCountry = 'MX', setCountry: setAppCountry }) {
   const [localCountry, setLocalCountry] = useState(appCountry)
   const activeIso = setAppCountry ? appCountry : localCountry
   const updateCountry = setAppCountry ?? setLocalCountry
@@ -192,6 +195,7 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
   const setCode = (c, { scroll = false } = {}) => {
     setCodeState(c)
     save('estados:a', c)
+    filtersStore.setState({ country: 'MX', state: c })
     if (scroll) stateRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   const setOther = (c) => {
@@ -408,7 +412,18 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
   }, [items, topics, painted?.title, customMapTopic, cityTerm])
   const munVolActive = munVolKey === `${code}|${currentCityTopic}`
   const [pickedMun, setPickedMun] = useState(null) // municipio tocado en el submapa
+  const [liveZones, setLiveZones] = useState(null)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [scrollToZonesTick, setScrollToZonesTick] = useState(0)
+  const zonesRef = useRef(null)
   const explorerRef = useRef(null)
+  useEffect(() => {
+    if (!scrollToZonesTick || !pickedMun) return
+    const id = requestAnimationFrame(() => {
+      zonesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [scrollToZonesTick, pickedMun])
   useEffect(() => {
     setMunVolKey('')
   }, [code, currentCityTopic])
@@ -430,6 +445,59 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
   )
   const isDfsMunVol = Boolean(munVolActive && munVolume.data?.cities?.length)
   const activeCities = isDfsMunVol ? munVolume.data.cities : (cityComparison.data?.cities ?? [])
+
+  // Datos reales de Por estado para el ReportModal ejecutivo (Excel, PDF vectorial, CSV).
+  const stateReportData = useMemo(() => {
+    const totalMetric = stateCatSummary.reduce((s, c) => s + (c.metric ?? c.count ?? 0), 0) || 1
+    const categories = stateCatSummary.map((c) => ({
+      id: c.id,
+      label: categoryLabel(c.id),
+      sharePct: ((c.metric ?? c.count ?? 0) / totalMetric) * 100,
+      prevSharePct: null,
+      changePct: null,
+      recent: c.metric ?? c.count ?? 0,
+      prev: 0,
+    }))
+    const stateSummary = items.map((it) => {
+      const news = it.news?.[0]
+      const catId = catOf(it.title, news?.title ?? '')
+      const reach = reachOf(it)
+      return {
+        topic: it.title,
+        status: reach?.states?.length === 1 ? 'nuevo' : 'activa',
+        category: catId,
+        categoryLabel: categoryLabel(catId),
+        sources: live ? ['DataForSEO'] : ['Google Trends'],
+        traffic: it.traffic ?? 0,
+        statesCount: reach?.states?.length ?? (live ? 1 : 0),
+      }
+    })
+    const headlines = {}
+    for (const it of items) {
+      if (it.news?.[0]) {
+        headlines[it.title] = {
+          title: it.news[0].title,
+          outlet: it.news[0].source || '',
+          url: it.news[0].url || '',
+        }
+      }
+    }
+    return {
+      categories,
+      summary: stateSummary,
+      headlines,
+      movers: topics.slice(0, 40).map((t) => ({
+        title: t.title,
+        status: 'activa',
+        category: catOf(t.title),
+        traffic: t.traffic ?? 0,
+        states: t.states ?? [],
+      })),
+      alerts: [],
+      zones: liveZones,
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, topics, stateCatSummary, live, liveZones, overrides])
 
   // Excel (alcance 2.9): ranking nacional, cada estado y los temas locales.
   const periodLabel = STATE_PERIODS.find((p) => p.value === period).label
@@ -513,11 +581,15 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
           <Icon name="refresh" size={14} />
         </button>
         {isMexicoMode && (
-          <ExportButtons
-            excel={excel}
-            report={{ title: 'Tendencias por estado', subtitle: `Periodo: ${periodLabel} · Estado explorado: ${STATE_BY_CODE[code].name}` }}
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setReportOpen(true)}
             disabled={loading}
-          />
+            title="Generar reporte personalizado (Excel, PDF o CSV)"
+          >
+            <Icon name="download" size={14} /> <span className="hide-sm">Reporte</span>
+          </button>
         )}
         {canSave && isMexicoMode && <SaveQueryButton kind="estado" params={{ state: code, compare: other, period }} />}
       </PageHeader>
@@ -1162,7 +1234,8 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
                 isDfsVolume={isDfsMunVol}
                 onSelect={(m) => {
                   setPickedMun(m)
-                  requestAnimationFrame(() => explorerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+                  filtersStore.setState({ country: 'MX', state: code, city: m.name })
+                  setScrollToZonesTick((t) => t + 1)
                 }}
               />
               {!cityComparison.loading && !munVolume.loading && !activeCities.length && cityComparison.error && (
@@ -1175,12 +1248,36 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
             </Card>
           </div>
 
+          {/* Tendencias por zonas del municipio seleccionado (Centro, Norte, Sur, Oriente, Poniente) */}
+          {pickedMun && (
+            <div style={{ gridColumn: '1 / -1', marginTop: '1.25rem', scrollMarginTop: 80 }} ref={zonesRef}>
+              <MunicipalityZonesCard
+                stateCode={code}
+                municipality={pickedMun}
+                topic={cityTerm}
+                onAnalyze={onAnalyze}
+                onOpenPulse={onOpenPulse}
+                onPickNeighborhood={(nb) => {
+                  setPickedMun({ id: nb.id, name: nb.name })
+                  filtersStore.setState({ country: 'MX', state: code, city: nb.name })
+                }}
+                onDataChange={setLiveZones}
+              />
+            </div>
+          )}
+
           {/* Volumen real y qué busca más la gente a nivel Municipio / Estado / País (DataForSEO) */}
           <div style={{ gridColumn: '1 / -1', marginTop: '1.25rem' }} ref={explorerRef}>
             <MunicipalityExplorer
               stateCode={code}
               trendItems={items}
               pickedMunicipality={pickedMun}
+              onMunicipalitySelect={(m) => {
+                if (m?.name && (!pickedMun || pickedMun.id !== m.id)) {
+                  setPickedMun({ id: m.id, name: m.name })
+                  filtersStore.setState({ country: 'MX', state: code, city: m.name })
+                }
+              }}
               onAnalyze={onAnalyze}
             />
           </div>
@@ -1249,6 +1346,14 @@ export default function StatesView({ start, canSave, onAnalyze, country: appCoun
             </ol>
           )}
         </section>
+      )}
+
+      {reportOpen && (
+        <ReportModal
+          contextLabel={`Estado · ${STATE_BY_CODE[code].name}`}
+          liveData={stateReportData}
+          onClose={() => setReportOpen(false)}
+        />
       )}
     </div>
   )
