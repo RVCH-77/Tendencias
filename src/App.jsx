@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import AccountMenu, { AccountCard, AccountPanel } from './components/AccountMenu.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { Sheet } from './components/Dialog.jsx'
 import Icon from './components/Icon.jsx'
 import ParticleField from './components/ParticleField.jsx'
@@ -193,7 +194,8 @@ export default function App({ user, onLogout, onNewRecoveryCode }) {
               </div>
             </div>
           ) : (
-            <Routes>
+            <ErrorBoundary key={location.pathname}>
+              <Routes>
               {allowed('pulso') && (
                 <Route
                   path="/pulso"
@@ -285,7 +287,8 @@ export default function App({ user, onLogout, onNewRecoveryCode }) {
               {allowed('consultas') && <Route path="/consultas" element={<SavedView user={user} onOpen={openSaved} />} />}
               {allowed('admin') && <Route path="/admin/*" element={<AdminView user={user} pending={pending} />} />}
               <Route path="*" element={<Navigate to={defaultPath} replace />} />
-            </Routes>
+              </Routes>
+            </ErrorBoundary>
           )}
         </Suspense>
       </main>

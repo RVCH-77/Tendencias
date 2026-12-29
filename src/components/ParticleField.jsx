@@ -41,7 +41,8 @@ export default function ParticleField({ density = 1, intensity = 1, repel = true
 
   useEffect(() => {
     const canvas = ref.current
-    const ctx = canvas.getContext('2d')
+    const ctx = canvas?.getContext?.('2d')
+    if (!ctx) return undefined
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const darkMode = window.matchMedia('(prefers-color-scheme: dark)')
     const mouse = { x: -9999, y: -9999, active: false }
@@ -52,7 +53,7 @@ export default function ParticleField({ density = 1, intensity = 1, repel = true
     let frame = 0
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2)
+      const dpr = 1
       width = window.innerWidth
       height = window.innerHeight
       canvas.width = width * dpr
@@ -61,7 +62,7 @@ export default function ParticleField({ density = 1, intensity = 1, repel = true
       canvas.style.height = `${height}px`
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-      const target = Math.min(MAX_PARTICLES, Math.round(((width * height) / 10_000) * density * (touch ? 0.6 : 1)))
+      const target = Math.min(80, Math.round(((width * height) / 14_000) * density * (touch ? 0.5 : 1)))
       while (particles.length < target) {
         const speed = SPEED_MIN + Math.random() * (SPEED_MAX - SPEED_MIN)
         const angle = Math.random() * Math.PI * 2
