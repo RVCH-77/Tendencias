@@ -51,6 +51,7 @@ export default function MunicipalityExplorer({
   defaultSeed = '',
   defaultMode = 'tendencias',
   pickedMunicipality = null, // { id, name } elegido en el submapa municipal
+  focusedTopic = false,
   onAnalyze,
 }) {
   const [selectedState, setSelectedState] = useState(initialStateCode || 'MX-JAL')
@@ -69,10 +70,10 @@ export default function MunicipalityExplorer({
   const ctrlRef = useRef(null)
 
   useEffect(() => {
-    if (!allowStateSwitch && initialStateCode && STATE_BY_CODE[initialStateCode]) {
+    if (initialStateCode && STATE_BY_CODE[initialStateCode]) {
       setSelectedState(initialStateCode)
     }
-  }, [initialStateCode, allowStateSwitch])
+  }, [initialStateCode])
 
   useEffect(() => {
     if (defaultSeed) {
@@ -211,8 +212,10 @@ export default function MunicipalityExplorer({
           : stateName
 
   const candidateKeywords = useMemo(() => {
-    return [...new Set((trendItems ?? []).map((t) => (typeof t === 'string' ? t : t?.title)).filter(Boolean))].slice(0, 40)
-  }, [trendItems])
+    const list = (trendItems ?? []).map((t) => (typeof t === 'string' ? t : t?.title)).filter(Boolean)
+    if (!list.length && defaultSeed?.trim()) list.push(defaultSeed.trim())
+    return [...new Set(list)].slice(0, 40)
+  }, [trendItems, defaultSeed])
 
   const runVolume = async () => {
     if (!candidateKeywords.length) return
@@ -338,10 +341,10 @@ export default function MunicipalityExplorer({
 
   return (
     <Card
-      title={allowCountryLevel ? 'Qué busca más la gente · País, Estado y Municipio' : `Qué busca más la gente · Municipios de ${stateName}`}
+      title={allowCountryLevel ? 'Volumen mensual local · DataForSEO (País, Estado y Municipio)' : `Volumen mensual local · Municipios de ${stateName}`}
       subtitle={
         <span>
-          Volumen real de búsquedas mensuales en Google para <strong>{targetLabel}</strong> (vía DataForSEO · caché de 24 h)
+          Mide el volumen real de búsqueda mensual en <strong>{targetLabel}</strong> para el tema del buscador superior (o consulta otra semilla solo en este bloque · caché 24 h)
         </span>
       }
       actions={
@@ -377,8 +380,8 @@ export default function MunicipalityExplorer({
           <span>Nivel geográfico</span>
           <select className="select" value={scopeLevel} onChange={(e) => setScopeLevel(e.target.value)}>
             <option value="municipio">Municipio / Ciudad</option>
-            <option value="estado">Todo {stateName}</option>
-            {allowCountryLevel && <option value="pais">Todo México (Nacional)</option>}
+            <option value="estado">Todo el estado ({stateName})</option>
+            {allowCountryLevel && <option value="pais">Todo México (nivel nacional)</option>}
           </select>
         </label>
 
@@ -451,22 +454,24 @@ export default function MunicipalityExplorer({
               <Icon name="search" size={15} /> {runState.loading ? 'Consultando…' : 'Descubrir qué buscan más'}
             </button>
           </form>
-          <div className="topic-chips" aria-label="Categorías rápidas">
-            {QUICK_SEEDS.map((q) => (
-              <button
-                key={q.label}
-                type="button"
-                className="chip"
-                disabled={runState.loading}
-                onClick={() => {
-                  setSeedInput(q.seeds.join(', '))
-                  runDiscover(q.seeds)
-                }}
-              >
-                {q.label}
-              </button>
-            ))}
-          </div>
+          {!focusedTopic && (
+            <div className="topic-chips" aria-label="Categorías rápidas">
+              {QUICK_SEEDS.map((q) => (
+                <button
+                  key={q.label}
+                  type="button"
+                  className="chip"
+                  disabled={runState.loading}
+                  onClick={() => {
+                    setSeedInput(q.seeds.join(', '))
+                    runDiscover(q.seeds)
+                  }}
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         <div className="dfs-discover-box">
@@ -606,7 +611,10 @@ export default function MunicipalityExplorer({
         <div className="dfs-results">
           <div className="dfs-results-head">
             <span>
-              <strong>{activeData.locationLabel}</strong> · {shownItems.length}
+              <strong>{activeData.locationLabel}</strong>
+              {seedInput.trim() ? <> · Tema: <strong>«{seedInput.trim()}»</strong></> : null}
+              {' · '}
+              {shownItems.length}
               {selectedCats.length ? ` de ${classifiedItems.length}` : ''} búsquedas ordenadas por volumen mensual
             </span>
             <span className="dfs-meta">
@@ -634,7 +642,7 @@ export default function MunicipalityExplorer({
             </p>
           ) : (
             <ol className="dfs-rank-list">
-              {shownItems.slice(0, 50).map((it, idx) => {
+              {shownItems.map((it, idx) => {
                 const vol = it.searchVolume ?? 0
                 const pct = maxVol > 0 ? Math.max((vol / maxVol) * 100, vol > 0 ? 3 : 0) : 0
                 const delta = trendDelta(it.monthly)

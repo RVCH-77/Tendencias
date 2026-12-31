@@ -23,7 +23,7 @@ const EMOTION_LABELS = {
  *       - Sentimiento y emociones web
  *       - Preguntas frecuentes de Google (People Also Ask) y resultados locales
  */
-export default function TopicDfsCard({ topic, country = 'MX' }) {
+export default function TopicDfsCard({ topic, country = 'MX', autoLoad = false }) {
   const [demo, setDemo] = useState({ loading: false, data: null, error: null })
   const [sent, setSent] = useState({ loading: false, data: null, error: null })
   const [serp, setSerp] = useState({ loading: false, data: null, error: null })
@@ -32,7 +32,24 @@ export default function TopicDfsCard({ topic, country = 'MX' }) {
     setDemo({ loading: false, data: null, error: null })
     setSent({ loading: false, data: null, error: null })
     setSerp({ loading: false, data: null, error: null })
-  }, [topic, country])
+    if (!autoLoad || !topic?.trim()) return
+    let active = true
+    setDemo({ loading: true, data: null, error: null })
+    setSent({ loading: true, data: null, error: null })
+    setSerp({ loading: true, data: null, error: null })
+    fetchDfsDemography({ keyword: topic })
+      .then((data) => active && setDemo({ loading: false, data, error: null }))
+      .catch((e) => active && setDemo({ loading: false, data: null, error: e.message }))
+    fetchDfsSentiment({ keyword: topic })
+      .then((data) => active && setSent({ loading: false, data, error: null }))
+      .catch((e) => active && setSent({ loading: false, data: null, error: e.message }))
+    fetchDfsSerp({ keyword: topic })
+      .then((data) => active && setSerp({ loading: false, data, error: null }))
+      .catch((e) => active && setSerp({ loading: false, data: null, error: e.message }))
+    return () => {
+      active = false
+    }
+  }, [topic, country, autoLoad])
 
   const gdelt = useAsync(
     (signal) => fetchGdeltArticles(topic, { lang: 'spanish', country: country === 'MX' ? 'MX' : '', max: 8 }, signal),
