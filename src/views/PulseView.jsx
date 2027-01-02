@@ -94,7 +94,18 @@ const SCOPE_OPTIONS = [
   { value: '', label: '🌐 Mundial' },
 ]
 
-export default function PulseView({ period, setPeriod, onAnalyze, onOpenState, onReportDataChange, country: appCountry, setCountry: setAppCountry }) {
+export default function PulseView({
+  period,
+  setPeriod,
+  onAnalyze,
+  onOpenState,
+  onReportDataChange,
+  country: appCountry,
+  setCountry: setAppCountry,
+  selectedState,
+  onSelectState,
+  belowMapSlot,
+}) {
   const [localScope, setLocalScope] = useState('MX')
   const scope = appCountry !== undefined ? appCountry : localScope
   const setScope = setAppCountry ?? setLocalScope
@@ -615,7 +626,17 @@ export default function PulseView({ period, setPeriod, onAnalyze, onOpenState, o
         </div>
       )}
 
-      {isMexico && <MomentumCard state={movers} period={period} onAnalyze={onAnalyze} onSelectState={onOpenState} overrides={overrides} />}
+      {isMexico && (
+        <MomentumCard
+          state={movers}
+          period={period}
+          onAnalyze={onAnalyze}
+          overrides={overrides}
+          selectedState={selectedState}
+          onSelectState={onSelectState ?? onOpenState}
+        />
+      )}
+      {isMexico && belowMapSlot}
 
       <Section icon="search" title="Lo que se busca">
         <SourceCard

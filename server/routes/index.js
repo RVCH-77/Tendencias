@@ -9,6 +9,7 @@
 
 import * as accountController from '../controllers/accountController.js'
 import * as adminController from '../controllers/adminController.js'
+import * as apifyController from '../controllers/apifyController.js'
 import * as authController from '../controllers/authController.js'
 import * as categoryController from '../controllers/categoryController.js'
 import * as compareController from '../controllers/compareController.js'
@@ -111,6 +112,11 @@ const ROUTES = [
   // Meta Ad Library API (anuncios activos opcionales por tema)
   route('GET', '/api/meta/status', readData, metaController.status),
   route('GET', '/api/meta/ads', readData, metaController.ads),
+
+  // Escucha social pública en redes (Apify: TikTok, Instagram, Facebook y X) y lugares (Google Places)
+  route('GET', '/api/apify/status', readData, apifyController.status),
+  route('POST', '/api/apify/search', readData, apifyController.search),
+  route('POST', '/api/apify/places', readData, apifyController.places),
 
   // Límite de consultas por día
   route('GET', '/api/usage', readData, usageController.status),

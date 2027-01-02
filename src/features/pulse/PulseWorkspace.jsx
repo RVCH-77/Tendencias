@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import { fetchComparison } from '../../api/compare.js'
+import MunicipalMap from '../../components/MunicipalMap.jsx'
+import MunicipalityExplorer from '../../components/MunicipalityExplorer.jsx'
+import MunicipalityZoneMap from '../../components/MunicipalityZoneMap.jsx'
 import { filtersStore, useFiltersStore } from '../../stores/filtersStore.js'
+import { STATES } from '../../utils/geo/states.js'
 import {
   ALL_COUNTRY_OPTIONS,
   formatGeoPath,
@@ -22,6 +27,45 @@ export default function PulseWorkspace({ period, setPeriod, country, setCountry,
   const [livePulseData, setLivePulseData] = useState({ summary: [], headlines: {}, movers: [] })
   const [liveZones, setLiveZones] = useState(null)
   const [states, setStates] = useState(() => getStatesForCountry(filters.country))
+  const [pickedMun, setPickedMun] = useState(null)
+  const [selectedTopics, setSelectedTopics] = useState([])
+  const [munCities, setMunCities] = useState([])
+  const [munLoading, setMunLoading] = useState(false)
+
+  const stateName = useMemo(
+    () => STATES.find((s) => s.code === filters.state)?.name ?? filters.state,
+    [filters.state],
+  )
+
+  useEffect(() => {
+    setPickedMun(null)
+  }, [filters.state])
+
+  // Carga gratuita por ciudad desde Google Trends para iluminar el mapa municipal en Pulso.
+  useEffect(() => {
+    const activeTerm = filters.topic?.trim() || selectedTopics[0] || ''
+    if (filters.country !== 'MX' || !filters.state || !activeTerm) {
+      setMunCities([])
+      setMunLoading(false)
+      return
+    }
+    const ctrl = new AbortController()
+    setMunLoading(true)
+    fetchComparison({ terms: [activeTerm], period: '90d', geo: filters.state, bg: true, dfs: false }, ctrl.signal)
+      .then((res) => {
+        if (!ctrl.signal.aborted) {
+          setMunCities(Array.isArray(res?.cities) ? res.cities : [])
+          setMunLoading(false)
+        }
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) {
+          setMunCities([])
+          setMunLoading(false)
+        }
+      })
+    return () => ctrl.abort()
+  }, [filters.country, filters.state, filters.topic, selectedTopics])
 
   useEffect(() => {
     let active = true
@@ -82,7 +126,16 @@ export default function PulseWorkspace({ period, setPeriod, country, setCountry,
               id="pulse-state"
               value={filters.state}
               disabled={!states.length}
-              onChange={(e) => filtersStore.setState({ state: e.target.value })}
+              onChange={(e) => {
+                const nextState = e.target.value
+                filtersStore.setState({ state: nextState, city: '' })
+                setPickedMun(null)
+                if (nextState) {
+                  setTimeout(() => {
+                    document.getElementById('pulse-municipal-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }, 80)
+                }
+              }}
             >
               <option value="">{states.length ? 'Todos los estados' : 'Sin desglose estatal'}</option>
               {states.map((s) => (
@@ -99,7 +152,11 @@ export default function PulseWorkspace({ period, setPeriod, country, setCountry,
               id="pulse-city"
               value={filters.city}
               disabled={!cities.length}
-              onChange={(e) => filtersStore.setState({ city: e.target.value })}
+              onChange={(e) => {
+                const nextCity = e.target.value
+                filtersStore.setState({ city: nextCity })
+                if (!nextCity) setPickedMun(null)
+              }}
             >
               <option value="">{cities.length ? 'Todas las ciudades' : 'Selecciona un estado'}</option>
               {cities.map((c) => (
@@ -186,10 +243,89 @@ export default function PulseWorkspace({ period, setPeriod, country, setCountry,
         setCountry={handleCountry}
         onAnalyze={onAnalyze}
         onReportDataChange={setLivePulseData}
+        selectedState={filters.state}
+        onSelectState={(code, topicTitle, topicsList) => {
+          filtersStore.setState({
+            country: 'MX',
+            state: code,
+            city: '',
+            ...(topicTitle ? { topic: topicTitle } : {}),
+          })
+          setSelectedTopics(Array.isArray(topicsList) ? topicsList : [])
+          setPickedMun(null)
+          setTimeout(() => {
+            document.getElementById('pulse-municipal-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }, 80)
+        }}
         onOpenState={(stateCode) => {
           filtersStore.setState({ country: 'MX', state: stateCode })
           onOpenState?.(stateCode)
         }}
+        belowMapSlot={
+          filters.country === 'MX' && filters.state ? (
+            <section id="pulse-municipal-section" className="ws-card" style={{ margin: '16px 0' }} aria-label={`Mapa municipal de ${stateName}`}>
+              <div className="ws-header">
+                <div>
+                  <div className="ws-eyebrow">
+                    <span className="ws-eyebrow-rule" aria-hidden="true" />
+                    <span>Explorador estatal y municipal</span>
+                  </div>
+                  <h2 className="ws-title">Municipios de {stateName}</h2>
+                  <p className="ws-subtitle">
+                    <span className="topbar-dot" aria-hidden="true" />
+                    <span>
+                      {pickedMun
+                        ? `Municipio activo: ${pickedMun.name}`
+                        : 'Haz clic en un municipio del mapa para ver sus zonas cardinales y datos locales.'}
+                    </span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="topbar-btn"
+                  onClick={() => {
+                    setPickedMun(null)
+                    filtersStore.setState({ state: '', city: '' })
+                  }}
+                >
+                  Ver todo México
+                </button>
+              </div>
+
+              <MunicipalMap
+                stateCode={filters.state}
+                topic={filters.topic || selectedTopics[0] || ''}
+                cities={munCities}
+                loading={munLoading}
+                selectedId={pickedMun?.id}
+                onSelect={(m) => {
+                  setPickedMun(m)
+                  if (m?.name) filtersStore.setState({ city: m.name })
+                }}
+              />
+
+              {pickedMun && (
+                <MunicipalityZoneMap
+                  stateCode={filters.state}
+                  municipality={pickedMun}
+                  topic={filters.topic || selectedTopics[0] || ''}
+                />
+              )}
+
+              <div style={{ marginTop: 14 }}>
+                <MunicipalityExplorer
+                  stateCode={filters.state}
+                  allowStateSwitch
+                  allowCountryLevel
+                  trendItems={selectedTopics.length ? selectedTopics : filters.topic ? [filters.topic] : []}
+                  defaultSeed={filters.topic || selectedTopics[0] || ''}
+                  pickedMunicipality={pickedMun}
+                  onAnalyze={onAnalyze}
+                />
+              </div>
+            </section>
+          ) : null
+        }
       />
 
       {reportOpen && (

@@ -7,6 +7,7 @@ import Icon from './components/Icon.jsx'
 import ParticleField from './components/ParticleField.jsx'
 import TopUtilityBar from './components/TopUtilityBar.jsx'
 import './features/workspace.css'
+import './features/consultaRedesign.css'
 import usePendingRequests from './hooks/usePendingRequests.js'
 import { COUNTRY_NAME } from './utils/geo/countries.js'
 import {

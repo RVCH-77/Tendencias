@@ -38,10 +38,11 @@ function Evolution({ series }) {
  * máximo, estables, en disminución y perdiendo relevancia, con su evolución y en qué estados.
  * `state` = useAsync(fetchMovers).
  */
-export default function MomentumCard({ state, period, onAnalyze, onSelectState, overrides = {} }) {
+export default function MomentumCard({ state, period, onAnalyze, overrides = {}, selectedState, onSelectState }) {
   const [tabChoice, setTab] = useState(null) // null = el primer grupo con temas
   const [picked, setPicked] = useState(null)
   const [cat, setCat] = useState('') // filtro por categoría ('' = todas)
+  const [mapMode, setMapMode] = useState('topic') // 'topic' | 'category'
   const data = state.data
   // La categoría la manda el servidor; una corrección hecha en esta pestaña manda sobre ella.
   const catOf = (t) => overrides[t.key] ?? t.category
@@ -51,9 +52,29 @@ export default function MomentumCard({ state, period, onAnalyze, onSelectState, 
   const tab = shownTabs.includes(tabChoice) ? tabChoice : (shownTabs[0] ?? 'subiendo')
   const list = groups[tab]
   const sel = list.find((t) => t.key === picked) ?? list[0]
-  const maxHours = Math.max(...(sel?.states ?? []).map((s) => s.hours), 1)
-  const levels = Object.fromEntries((sel?.states ?? []).map((s) => [s.code, s.hours >= maxHours / 2 ? 2 : 1]))
+
+  // Suma de horas y conteo de temas por estado para TODOS los temas filtrados de la categoría.
+  const categoryStateMap = {}
+  if (mapMode === 'category') {
+    for (const t of visible) {
+      for (const s of t.states ?? []) {
+        const prev = categoryStateMap[s.code] ?? { code: s.code, hours: 0, topics: 0 }
+        prev.hours += s.hours ?? 0
+        prev.topics += 1
+        categoryStateMap[s.code] = prev
+      }
+    }
+  }
+  const categoryStates = Object.values(categoryStateMap)
+  const activeStates = mapMode === 'category' ? categoryStates : (sel?.states ?? [])
+  const maxHours = Math.max(...activeStates.map((s) => s.hours), 1)
+  const levels = Object.fromEntries(activeStates.map((s) => [s.code, s.hours >= maxHours / 2 ? 2 : 1]))
   const describe = (code) => {
+    if (mapMode === 'category') {
+      const hit = categoryStateMap[code]
+      const catText = cat ? categoryLabel(cat) : 'todas las categorías'
+      return `${STATE_BY_CODE[code].name}: ${hit ? `${fmtInt(hit.hours)} h en ${hit.topics} tema(s) de ${catText}` : 'sin temas en tendencia'}`
+    }
     const hit = sel?.states.find((s) => s.code === code)
     const base = `${STATE_BY_CODE[code].name}: ${hit ? `${fmtInt(hit.hours)} h en tendencia` : 'no fue tendencia'}`
     return onSelectState ? `${base} · Clic: ver estado y sus municipios` : base
@@ -75,17 +96,35 @@ export default function MomentumCard({ state, period, onAnalyze, onSelectState, 
             <Icon name="info" size={14} /> Historial incompleto: datos aproximados.
           </p>
         )}
-        <label className="momentum-filter">
-          <span>Categoría</span>
-          <select className="select select-sm" value={cat} onChange={(e) => { setCat(e.target.value); setPicked(null) }}>
-            <option value="">Todas</option>
-            {CATEGORIES.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+          <label className="momentum-filter" style={{ margin: 0 }}>
+            <span>Categoría</span>
+            <select className="select select-sm" value={cat} onChange={(e) => { setCat(e.target.value); setPicked(null) }}>
+              <option value="">Todas</option>
+              {CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }} role="group" aria-label="Alcance del mapa">
+            <button
+              type="button"
+              className={`td-chip${mapMode === 'topic' ? ' is-active' : ''}`}
+              onClick={() => setMapMode('topic')}
+            >
+              Solo tema elegido
+            </button>
+            <button
+              type="button"
+              className={`td-chip${mapMode === 'category' ? ' is-active' : ''}`}
+              onClick={() => setMapMode('category')}
+            >
+              Todos los temas ({visible.length})
+            </button>
+          </div>
+        </div>
         <div className="momentum-tabs" role="tablist" aria-label="Movimiento">
           {shownTabs.map((s) => (
             <button
@@ -111,7 +150,15 @@ export default function MomentumCard({ state, period, onAnalyze, onSelectState, 
             <ol className="momentum-list">
               {list.map((t) => (
                 <li key={t.key}>
-                  <button type="button" className="momentum-row" aria-pressed={t.key === sel?.key} onClick={() => setPicked(t.key)}>
+                  <button
+                    type="button"
+                    className="momentum-row"
+                    aria-pressed={mapMode === 'topic' && t.key === sel?.key}
+                    onClick={() => {
+                      setMapMode('topic')
+                      setPicked(t.key)
+                    }}
+                  >
                     <span className="momentum-name">{titleCase(t.title)}</span>
                     <Sparkline values={t.series} width={80} height={24} color={MOMENTUM[t.status].tone === 'down' ? 'var(--down)' : 'var(--series-1)'} />
                     <span className="momentum-num">
@@ -132,26 +179,43 @@ export default function MomentumCard({ state, period, onAnalyze, onSelectState, 
             {sel && (
               <div className="momentum-detail">
                 <div className="momentum-detail-head">
-                  <h3>{titleCase(sel.title)}</h3>
-                  {sel.traffic > 0 && <span className="summary-cat">{searchesLabel(sel.traffic)}</span>}
-                  {catOf(sel) !== 'otros' && <span className="summary-cat">{categoryLabel(catOf(sel))}</span>}
-                  {onAnalyze && (
+                  <h3>
+                    {mapMode === 'category'
+                      ? `Todos los temas${cat ? ` · ${categoryLabel(cat)}` : ''} (${visible.length})`
+                      : titleCase(sel.title)}
+                  </h3>
+                  {mapMode === 'topic' && sel.traffic > 0 && <span className="summary-cat">{searchesLabel(sel.traffic)}</span>}
+                  {mapMode === 'topic' && catOf(sel) !== 'otros' && <span className="summary-cat">{categoryLabel(catOf(sel))}</span>}
+                  {mapMode === 'topic' && onAnalyze && (
                     <button type="button" className="btn btn-sm no-print" onClick={() => onAnalyze(sel.title)}>
                       <Icon name="target" size={14} /> Analizar
                     </button>
                   )}
                 </div>
-                <Evolution series={sel.series} />
+                {mapMode === 'topic' && <Evolution series={sel.series} />}
                 <MexicoMap
                   levels={levels}
+                  selected={selectedState}
+                  onSelect={(code) =>
+                    onSelectState?.(
+                      code,
+                      mapMode === 'category' ? null : sel?.title,
+                      mapMode === 'category' ? visible.map((t) => t.title) : sel?.title ? [sel.title] : [],
+                    )
+                  }
                   describe={describe}
-                  onSelect={onSelectState}
-                  label={`Dónde fue tendencia ${sel.title}`}
+                  label={
+                    mapMode === 'category'
+                      ? `Mapa acumulado de ${cat ? categoryLabel(cat) : 'todas las categorías'}`
+                      : `Dónde fue tendencia ${sel.title}`
+                  }
                 />
                 <p className="muted small">
-                  {sel.states.length
-                    ? `${sel.states.length} de ${STATES.length} estados: ${sel.states.slice(0, 5).map((s) => STATE_BY_CODE[s.code].name).join(', ')}${sel.states.length > 5 ? '…' : ''}`
-                    : `Sin estados en ${SPAN_TEXT[period]}.`}
+                  {mapMode === 'category'
+                    ? `${categoryStates.length} de ${STATES.length} estados con actividad acumulada en ${visible.length} tema(s)${cat ? ` de ${categoryLabel(cat)}` : ''}.`
+                    : sel.states.length
+                      ? `${sel.states.length} de ${STATES.length} estados: ${sel.states.slice(0, 5).map((s) => STATE_BY_CODE[s.code].name).join(', ')}${sel.states.length > 5 ? '…' : ''}`
+                      : `Sin estados en ${SPAN_TEXT[period]}.`}
                 </p>
                 <DemographicsCard compact profile={estimateProfile({ weights: Object.fromEntries(sel.states.map((s) => [s.code, s.hours])), category: catOf(sel) })} />
                 {sel.news && (
