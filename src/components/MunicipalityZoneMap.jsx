@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { searchApifyPlaces } from '../api/apify.js'
 import { fetchDfsAutocomplete, fetchKeywordsVolume } from '../api/dataforseo.js'
 import { fmtInt } from '../utils/format.js'
 import { STATE_BY_CODE } from '../utils/geo/states.js'
@@ -25,6 +26,29 @@ export default function MunicipalityZoneMap({ stateCode, municipality, topic = '
   const [bbox, setBbox] = useState(null)
   const [activeZone, setActiveZone] = useState('')
   const [munData, setMunData] = useState({ loading: false, volume: null, suggestions: [], error: null })
+  const [placesState, setPlacesState] = useState({ loading: false, zones: null, total: 0, cached: false, error: null })
+
+  useEffect(() => {
+    setPlacesState({ loading: false, zones: null, total: 0, cached: false, error: null })
+  }, [stateCode, municipality?.id, topic])
+
+  const loadPlacesZones = async () => {
+    if (!stateCode || !municipality?.name || !topic?.trim()) return
+    const locName = `${municipality.name}, ${STATE_BY_CODE[stateCode]?.name ?? ''}, Mexico`
+    setPlacesState({ loading: true, zones: null, total: 0, cached: false, error: null })
+    try {
+      const res = await searchApifyPlaces({ keyword: topic.trim(), location: locName, limit: 24 })
+      setPlacesState({
+        loading: false,
+        zones: res?.zones ?? null,
+        total: res?.places?.length ?? 0,
+        cached: Boolean(res?.cached),
+        error: null,
+      })
+    } catch (e) {
+      setPlacesState({ loading: false, zones: null, total: 0, cached: false, error: e?.message ?? 'Error al consultar lugares' })
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -108,6 +132,28 @@ export default function MunicipalityZoneMap({ stateCode, municipality, topic = '
     onSelectZone?.(next)
   }
 
+  const zoneCounts = placesState.zones
+    ? {
+        norte: placesState.zones.norte?.length ?? 0,
+        sur: placesState.zones.sur?.length ?? 0,
+        este: placesState.zones.este?.length ?? 0,
+        oeste: placesState.zones.oeste?.length ?? 0,
+      }
+    : null
+  const maxZoneCount = zoneCounts ? Math.max(...Object.values(zoneCounts), 1) : 1
+  const zoneFill = (id) => {
+    if (activeZone === id) return '#1d4ed8'
+    if (!zoneCounts) {
+      return id === 'norte' ? '#bfdbfe' : id === 'este' ? '#dbeafe' : id === 'sur' ? '#93c5fd' : '#e0f2fe'
+    }
+    const c = zoneCounts[id] ?? 0
+    if (c === 0) return '#e2e8f0'
+    const ratio = c / maxZoneCount
+    if (ratio >= 0.75) return '#2563eb'
+    if (ratio >= 0.4) return '#60a5fa'
+    return '#93c5fd'
+  }
+
   return (
     <div
       style={{
@@ -126,11 +172,36 @@ export default function MunicipalityZoneMap({ stateCode, municipality, topic = '
           </h4>
           <p style={{ margin: '3px 0 0', fontSize: 12.5, color: 'var(--td-muted)' }}>
             Contorno real INEGI dividido en Norte, Sur, Este y Oeste
-            {topic ? ` para «${topic}»` : ''}. Los valores por zona quedan pendientes de fuente hiperlocal (sin cifras inventadas).
+            {topic ? ` para «${topic}»` : ''}.
+            {placesState.zones
+              ? ` Clasificados ${placesState.total} lugar(es) con coordenadas reales (Google Places vía Apify${placesState.cached ? ' · caché 24 h' : ''}).`
+              : ' Pulsa el botón para ubicar lugares reales con lat/lng vía Apify Google Places.'}
           </p>
         </div>
-        <span className="td-chip">Estructura lista · Sin API zonal</span>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          {topic?.trim() && (
+            <button
+              type="button"
+              className="td-btn-primary"
+              style={{ height: 32, padding: '0 12px', fontSize: 12 }}
+              disabled={placesState.loading}
+              onClick={loadPlacesZones}
+            >
+              {placesState.loading
+                ? 'Ubicando zonas…'
+                : placesState.zones
+                  ? 'Actualizar zonas (Apify)'
+                  : 'Ubicar por zonas (Apify Places)'}
+            </button>
+          )}
+        </div>
       </div>
+
+      {placesState.error && (
+        <p className="td-empty" style={{ marginBottom: 10, color: '#dc2626' }}>
+          {placesState.error}
+        </p>
+      )}
 
       <div className="td-two-col" style={{ alignItems: 'center' }}>
         <div style={{ background: 'var(--td-card)', border: '1px solid var(--td-border)', borderRadius: 8, padding: 10 }}>
@@ -155,7 +226,7 @@ export default function MunicipalityZoneMap({ stateCode, municipality, topic = '
                 {/* Zona Norte (triángulo superior) */}
                 <polygon
                   points={`${bbox.x - pad},${bbox.y - pad} ${bbox.x + bbox.w + pad},${bbox.y - pad} ${cx},${cy}`}
-                  fill={activeZone === 'norte' ? '#2563eb' : '#bfdbfe'}
+                  fill={zoneFill('norte')}
                   stroke="#ffffff"
                   strokeWidth={sw}
                   style={{ cursor: 'pointer', transition: 'fill 0.15s ease' }}
@@ -164,7 +235,7 @@ export default function MunicipalityZoneMap({ stateCode, municipality, topic = '
                 {/* Zona Este (triángulo derecho) */}
                 <polygon
                   points={`${bbox.x + bbox.w + pad},${bbox.y - pad} ${bbox.x + bbox.w + pad},${bbox.y + bbox.h + pad} ${cx},${cy}`}
-                  fill={activeZone === 'este' ? '#2563eb' : '#dbeafe'}
+                  fill={zoneFill('este')}
                   stroke="#ffffff"
                   strokeWidth={sw}
                   style={{ cursor: 'pointer', transition: 'fill 0.15s ease' }}
@@ -173,7 +244,7 @@ export default function MunicipalityZoneMap({ stateCode, municipality, topic = '
                 {/* Zona Sur (triángulo inferior) */}
                 <polygon
                   points={`${bbox.x - pad},${bbox.y + bbox.h + pad} ${bbox.x + bbox.w + pad},${bbox.y + bbox.h + pad} ${cx},${cy}`}
-                  fill={activeZone === 'sur' ? '#2563eb' : '#93c5fd'}
+                  fill={zoneFill('sur')}
                   stroke="#ffffff"
                   strokeWidth={sw}
                   style={{ cursor: 'pointer', transition: 'fill 0.15s ease' }}
@@ -182,7 +253,7 @@ export default function MunicipalityZoneMap({ stateCode, municipality, topic = '
                 {/* Zona Oeste (triángulo izquierdo) */}
                 <polygon
                   points={`${bbox.x - pad},${bbox.y - pad} ${bbox.x - pad},${bbox.y + bbox.h + pad} ${cx},${cy}`}
-                  fill={activeZone === 'oeste' ? '#2563eb' : '#e0f2fe'}
+                  fill={zoneFill('oeste')}
                   stroke="#ffffff"
                   strokeWidth={sw}
                   style={{ cursor: 'pointer', transition: 'fill 0.15s ease' }}
@@ -217,6 +288,7 @@ export default function MunicipalityZoneMap({ stateCode, municipality, topic = '
         <div style={{ display: 'grid', gap: 8 }}>
           {QUADRANTS.map((q) => {
             const isActive = activeZone === q.id
+            const zList = placesState.zones?.[q.id] ?? null
             return (
               <button
                 key={q.id}
@@ -227,14 +299,67 @@ export default function MunicipalityZoneMap({ stateCode, municipality, topic = '
               >
                 <div className="td-outlet-row-top">
                   <span className="td-outlet-name">{q.label}</span>
-                  <span className="td-pill-total">Pendiente</span>
+                  <span className="td-pill-total">
+                    {zList ? `${fmtInt(zList.length)} lugar(es)` : 'Pendiente'}
+                  </span>
                 </div>
                 <div className="td-outlet-meta">
-                  <span>{municipality.name} · lista para conectar API geo-etiquetada (Apify / Meta / redes)</span>
+                  <span>
+                    {zList
+                      ? zList.length > 0
+                        ? zList.slice(0, 2).map((p) => p.neighborhood || p.title).join(' · ')
+                        : 'Sin lugares encontrados en este cuadrante'
+                      : `${municipality.name} · pulsa “Ubicar por zonas (Apify Places)”`}
+                  </span>
                 </div>
               </button>
             )
           })}
+          {activeZone && placesState.zones?.[activeZone]?.length > 0 && (
+            <div className="td-outlet-row" style={{ cursor: 'default', marginTop: 4 }}>
+              <div className="td-outlet-row-top">
+                <span className="td-outlet-name">
+                  Lugares en {QUADRANTS.find((q) => q.id === activeZone)?.label} ({placesState.zones[activeZone].length})
+                </span>
+                <button
+                  type="button"
+                  className="td-btn-ghost"
+                  style={{ height: 24, padding: '0 8px', fontSize: 11.5 }}
+                  onClick={() => setActiveZone('')}
+                >
+                  Cerrar
+                </button>
+              </div>
+              <div className="td-article-list" style={{ maxHeight: 210, marginTop: 6 }}>
+                {placesState.zones[activeZone].map((p, i) => (
+                  <a
+                    key={`${p.title}-${i}`}
+                    className="td-article"
+                    href={p.url || `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ padding: '8px 10px' }}
+                  >
+                    <div className="td-article-title" style={{ fontSize: 12.5, marginBottom: 3 }}>
+                      {p.title}
+                    </div>
+                    <div className="td-article-meta">
+                      {p.category && <span className="td-article-outlet">{p.category}</span>}
+                      {p.neighborhood && <span>{p.neighborhood}</span>}
+                      {p.rating != null && <span>★ {p.rating}</span>}
+                      {p.reviews > 0 && <span>({fmtInt(p.reviews)} reseñas)</span>}
+                    </div>
+                    {p.address && (
+                      <div className="td-article-meta" style={{ marginTop: 2 }}>
+                        <span>{p.address}</span>
+                      </div>
+                    )}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="td-outlet-row" style={{ cursor: 'default', marginTop: 4 }}>
             <div className="td-outlet-row-top">
               <span className="td-outlet-name">Datos del municipio · {municipality.name}</span>
@@ -252,11 +377,19 @@ export default function MunicipalityZoneMap({ stateCode, municipality, topic = '
               </div>
             ) : munData.suggestions.length > 0 ? (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-                {munData.suggestions.slice(0, 10).map((s) => (
-                  <span key={typeof s === 'string' ? s : s.keyword} className="td-chip">
-                    {typeof s === 'string' ? s : s.keyword}
-                  </span>
-                ))}
+                {munData.suggestions.slice(0, 12).map((s, idx) => {
+                  const label = typeof s === 'string' ? s : (s?.text || s?.keyword || s?.suggestion || '')
+                  if (!label) return null
+                  return (
+                    <span
+                      key={`${label}-${idx}`}
+                      className="td-chip"
+                      style={{ color: 'var(--text)', background: 'var(--surface-3)', borderColor: 'var(--border-strong)' }}
+                    >
+                      {label}
+                    </span>
+                  )
+                })}
               </div>
             ) : !munData.loading ? (
               <div className="td-outlet-meta">

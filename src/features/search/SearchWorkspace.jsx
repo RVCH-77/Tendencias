@@ -17,6 +17,7 @@ import MunicipalityZoneMap from '../../components/MunicipalityZoneMap.jsx'
 import MunicipalityExplorer from '../../components/MunicipalityExplorer.jsx'
 import TopicDfsCard from '../../components/TopicDfsCard.jsx'
 import { searchNews, searchNewsQuery } from '../../lib/sources/googleNews.js'
+import { searchYouTubeVideos, youtubeEnabled } from '../../lib/sources/youtube.js'
 import { expandQuery, summarize } from '../../lib/suggest.js'
 import { filtersStore, useFiltersStore } from '../../stores/filtersStore.js'
 import { fmtDate, fmtInt } from '../../utils/format.js'
@@ -32,6 +33,7 @@ import { STATES } from '../../utils/geo/states.js'
 import ReportModal from '../reports/ReportModal.jsx'
 import StatesView from '../../views/StatesView.jsx'
 import MediaCoveragePanel from './MediaCoveragePanel.jsx'
+import OpenSocialPanel from './OpenSocialPanel.jsx'
 import SocialPlatformsPanel from './SocialPlatformsPanel.jsx'
 import { PRIORITY_PLATFORMS } from './index.js'
 
@@ -183,6 +185,7 @@ export default function SearchWorkspace({
   const [searchesState, setSearchesState] = useState({ loading: false, data: null, error: null })
   const [newsState, setNewsState] = useState({ loading: false, data: null, error: null })
   const [socialState, setSocialState] = useState({ loading: false, data: null, error: null })
+  const [youtubeState, setYoutubeState] = useState({ loading: false, items: [], error: null })
   const [lastUpdated, setLastUpdated] = useState(null)
 
   useEffect(() => {
@@ -301,6 +304,28 @@ export default function SearchWorkspace({
       })
       .catch((error) => {
         if (!controller.signal.aborted) setSearchesState({ loading: false, data: null, error })
+      })
+    return () => controller.abort()
+  }, [activeTopic, region])
+
+  // Videos reales de YouTube Data API v3 (si VITE_YOUTUBE_API_KEY está definida en .env)
+  useEffect(() => {
+    if (!activeTopic || !youtubeEnabled) {
+      setYoutubeState({ loading: false, items: [], error: null })
+      return
+    }
+    const controller = new AbortController()
+    setYoutubeState({ loading: true, items: [], error: null })
+    searchYouTubeVideos(activeTopic, region, controller.signal, 12)
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setYoutubeState({ loading: false, items: res?.items ?? [], error: null })
+        }
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setYoutubeState({ loading: false, items: [], error: err?.message ?? 'Error al consultar YouTube' })
+        }
       })
     return () => controller.abort()
   }, [activeTopic, region])
@@ -1189,8 +1214,14 @@ export default function SearchWorkspace({
             topic={activeTopic}
             newsItems={newsItems}
             socialItems={socialItems}
-            loading={newsState.loading || socialState.loading}
+            youtubeItems={youtubeState.items}
+            youtubeEnabled={youtubeEnabled}
+            youtubeError={youtubeState.error}
+            loading={newsState.loading || socialState.loading || youtubeState.loading}
           />
+
+          {/* APIs abiertas gratuitas sin llave: Bluesky, Mastodon y Hacker News */}
+          <OpenSocialPanel topic={activeTopic} days={RANGE_OPTIONS.find((r) => r.id === chartRange)?.days ?? 7} />
 
           {/* Exploración a nivel Municipio (submapa municipal + DataForSEO igual que en Pulso/Estados) */}
           {isMexico && (

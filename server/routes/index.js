@@ -9,6 +9,7 @@
 
 import * as accountController from '../controllers/accountController.js'
 import * as adminController from '../controllers/adminController.js'
+import * as apifyController from '../controllers/apifyController.js'
 import * as authController from '../controllers/authController.js'
 import * as categoryController from '../controllers/categoryController.js'
 import * as compareController from '../controllers/compareController.js'
@@ -105,6 +106,11 @@ const ROUTES = [
   route('POST', '/api/dataforseo/serp', readData, dataforseoController.serp),
   route('POST', '/api/dataforseo/autocomplete', readData, dataforseoController.autocomplete),
   route('POST', '/api/dataforseo/sentiment', readData, dataforseoController.sentiment),
+
+  // Escucha social pública en redes (Apify: TikTok, Instagram, Facebook y X) y lugares (Google Places)
+  route('GET', '/api/apify/status', readData, apifyController.status),
+  route('POST', '/api/apify/search', readData, apifyController.search),
+  route('POST', '/api/apify/places', readData, apifyController.places),
 
   // Límite de consultas por día
   route('GET', '/api/usage', readData, usageController.status),

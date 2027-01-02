@@ -76,4 +76,15 @@ export const config = {
     trendsFallback: (process.env.DATAFORSEO_TRENDS_FALLBACK ?? 'on').toLowerCase() !== 'off',
     trendsPrimaryMx: (process.env.DATAFORSEO_TRENDS_PRIMARY_MX ?? 'on').toLowerCase() !== 'off',
   },
+  apify: {
+    token: (process.env.APIFY_TOKEN ?? '').trim(),
+    cacheMs: Number(process.env.APIFY_CACHE_HOURS ?? 24) * 60 * MINUTE,
+    actors: {
+      tiktok: (process.env.APIFY_ACTOR_TIKTOK ?? 'clockworks~tiktok-scraper').trim(),
+      instagram: (process.env.APIFY_ACTOR_INSTAGRAM ?? 'apify~instagram-search-scraper').trim(),
+      facebook: (process.env.APIFY_ACTOR_FACEBOOK ?? 'apify~facebook-posts-scraper').trim(),
+      x: (process.env.APIFY_ACTOR_X ?? 'apidojo~tweet-scraper').trim(),
+      places: (process.env.APIFY_ACTOR_PLACES ?? 'compass~crawler-google-places').trim(),
+    },
+  },
 }
